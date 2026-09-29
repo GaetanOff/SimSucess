@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatEuros, type Resultat } from '../../engine';
+import { formatEuros, type Resultat } from '../../../engine';
 
 /**
  * Répartition de la valeur reçue par bénéficiaire : barres horizontales empilées « net perçu » + « droits ».

@@ -9,9 +9,9 @@ import {
   type Resultat,
   type SimulationInput,
   type TypeLegs,
-} from '../../engine';
+} from '../../../engine';
 import type { Maj } from '../etat';
-import { Bouton, Carte, ChampEntier, ChampMontant, Choix, Vide } from '../composants/ui';
+import { Bouton, Carte, ChampEntier, ChampMontant, Choix, Vide } from '../../composants/ui';
 
 const EXPLICATIONS: Record<OptionConjoint, string> = {
   usufruit_total: 'Le conjoint jouit de tous les biens (revenus, occupation) ; les enfants en ont la nue-propriété.',

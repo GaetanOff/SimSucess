@@ -1,8 +1,8 @@
-# Simulateur de succession (droit français)
+# SimSuccess — simulateur de succession (droit français)
 
-Application web 100 % côté client : saisie de la situation familiale et du patrimoine du défunt,
-calcul de la dévolution civile puis des droits de succession de chaque bénéficiaire, avec un
-détail pas à pas qui cite les articles du Code civil et du CGI.
+Site vitrine et espace client, 100 % côté client. Le simulateur (dans l’espace client) calcule la
+dévolution civile puis les droits de succession de chaque bénéficiaire, avec un détail pas à pas
+qui cite les articles du Code civil et du CGI.
 
 > **Simulation indicative, ne remplace pas l’avis d’un notaire.**
 
@@ -15,9 +15,32 @@ npm test           # tests Vitest du moteur
 npm run build      # vérification TypeScript + build de production
 ```
 
+## Plan du site
+
+| Zone | Routes |
+|---|---|
+| Vitrine | `/`, `/fonctionnalites`, `/guide`, `/guide/:fiche`, `/faq`, `/contact` |
+| Légal | `/mentions-legales`, `/confidentialite`, `/avertissement` |
+| Accès | `/espace/connexion`, `/espace/inscription` (+ compte de démonstration) |
+| Espace client (protégé) | `/espace` (dossiers), `/espace/dossiers/:id` (simulateur), `/espace/comparer?a=…&b=…`, `/espace/profil` |
+
+Routage côté navigateur (react-router) : en production, l’hébergeur doit renvoyer `index.html`
+pour toute route inconnue (règle de réécriture « SPA fallback »).
+
 ## Architecture
 
 ```
+src/services/                accès aux données, derrière des interfaces (sans React)
+  auth.ts                    ServiceAuth + implémentation locale (PBKDF2, localStorage)
+  dossiers.ts                DepotDossiers + implémentation locale
+  format.ts                  export / import de dossiers, lecture défensive d'une situation
+  stockage.ts                localStorage protégé, repli mémoire
+src/ui/
+  marque.ts                  nom, coordonnées, mentions légales (valeurs [à compléter])
+  site/                      vitrine : pages, guide (barèmes lus depuis le moteur)
+  espace/                    session, accès, tableau de bord, dossier, comparaison, profil
+  simulateur/                formulaire en 5 étapes et résultats (composant contrôlé)
+  composants/                éléments d'interface partagés
 src/engine/                  moteur pur, sans React
   config/bareme-2026.ts      tous les barèmes, abattements, taux et quotités (// À VÉRIFIER)
   simuler.ts                 orchestrateur : saisie → Resultat
@@ -32,8 +55,10 @@ src/engine/                  moteur pur, sans React
   fiscalite.ts               profils fiscaux, barèmes progressifs, rappel des 15 ans
   fraction.ts / money.ts     fractions exactes, centimes entiers
   __tests__/                 Vitest (7 cas imposés + tests unitaires)
-src/ui/                      React + Tailwind, branché uniquement sur l’API du moteur
 ```
+
+Pour brancher un vrai backend : fournir d’autres implémentations de `ServiceAuth` et
+`DepotDossiers` dans `src/main.tsx` ; l’interface utilisateur ne change pas.
 
 Les quotes-parts sont calculées en fractions exactes ; les montants en centimes entiers. Les droits
 sont arrondis à l’euro à la fin.
@@ -76,7 +101,12 @@ sont arrondis à l’euro à la fin.
 
 **Hors périmètre V1** (message « non géré », calcul effectué sans en tenir compte) : assurance-vie, SCI, démembrements préexistants, successions internationales, adoption simple (traitée comme une filiation par le sang), pactes Dutreil.
 
+**Espace client (démonstration)**
+- Authentification simulée : comptes et dossiers stockés dans le navigateur. Les mots de passe sont dérivés (PBKDF2-SHA-256, 120 000 itérations, sel aléatoire), jamais stockés en clair, mais toute personne ayant accès au navigateur accède aux données : **aucune sécurité réelle**.
+- Pas de synchronisation entre appareils ni de récupération de mot de passe ; l’export de dossier est le seul moyen de sauvegarde.
+- Le formulaire de contact prépare un e-mail (`mailto:`) ; rien n’est envoyé par le site.
+- Mentions légales : les informations d’éditeur et d’hébergeur sont à compléter dans `src/ui/marque.ts`.
+
 **Interface**
-- La saisie est conservée dans le navigateur (localStorage), à titre de confort seulement.
 - Export PDF par la boîte d’impression du navigateur (« Enregistrer en PDF »).
 - Thème clair uniquement.

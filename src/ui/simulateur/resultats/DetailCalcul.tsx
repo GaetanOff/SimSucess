@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { formatEuros, type Etape } from '../../engine';
-import { Bouton } from '../composants/ui';
+import { formatEuros, type Etape } from '../../../engine';
+import { Bouton } from '../../composants/ui';
 
 /** Détail « pas à pas » : une section repliable par étape du calcul, toutes dépliées à l'impression. */
 export function DetailCalcul({ etapes }: { etapes: readonly Etape[] }) {

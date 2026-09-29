@@ -1,6 +1,6 @@
-import { LIBELLES_HORS_PERIMETRE, nouvelId, type CasHorsPerimetre, type Regime, type SimulationInput, type StatutConjoint } from '../../engine';
+import { LIBELLES_HORS_PERIMETRE, nouvelId, type CasHorsPerimetre, type Regime, type SimulationInput, type StatutConjoint } from '../../../engine';
 import type { Maj } from '../etat';
-import { Carte, Case, ChampAge, ChampDate, Choix, Grille } from '../composants/ui';
+import { Carte, Case, ChampAge, ChampDate, Choix, Grille } from '../../composants/ui';
 
 type Situation = 'seul' | StatutConjoint;
 

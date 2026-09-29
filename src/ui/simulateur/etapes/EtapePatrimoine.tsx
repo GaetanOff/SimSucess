@@ -1,6 +1,6 @@
-import { construireAnnuaire, formatEuros, nouvelId, type NatureDonation, type Resultat, type SimulationInput } from '../../engine';
+import { construireAnnuaire, formatEuros, nouvelId, type NatureDonation, type Resultat, type SimulationInput } from '../../../engine';
 import type { Maj } from '../etat';
-import { Bouton, Carte, ChampDate, ChampMontant, ChampPourcent, Choix, Grille, Vide } from '../composants/ui';
+import { Bouton, Carte, ChampDate, ChampMontant, ChampPourcent, Choix, Grille, Vide } from '../../composants/ui';
 
 const NATURES: { valeur: NatureDonation; libelle: string }[] = [
   { valeur: 'avancement_de_part', libelle: 'En avancement de part (rapportable)' },

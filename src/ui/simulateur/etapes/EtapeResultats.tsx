@@ -1,6 +1,6 @@
-import { BAREME_2026, formatDateFr, formatEuros, LIBELLES_OPTIONS, type Resultat, type SimulationInput } from '../../engine';
-import { ListeAlertes } from '../composants/Alertes';
-import { Bouton, Carte } from '../composants/ui';
+import { BAREME_2026, formatDateFr, formatEuros, LIBELLES_OPTIONS, type Resultat, type SimulationInput } from '../../../engine';
+import { ListeAlertes } from '../../composants/Alertes';
+import { Bouton, Carte } from '../../composants/ui';
 import { DetailCalcul } from '../resultats/DetailCalcul';
 import { Repartition } from '../resultats/Repartition';
 import { TableauHeritiers } from '../resultats/TableauHeritiers';

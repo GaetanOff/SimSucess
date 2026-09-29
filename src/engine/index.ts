@@ -7,7 +7,7 @@ export { calculerDroits, droitsSurIntervalle } from './fiscalite';
 export { construireAnnuaire, type Fiche } from './annuaire';
 export { LIBELLES_HORS_PERIMETRE } from './perimetre';
 export { situationVierge, nouvelId } from './situation';
-export { BAREME_2026, type Bareme } from './config/bareme-2026';
+export { BAREME_2026, type Bareme, type Tranche } from './config/bareme-2026';
 export { Fraction } from './fraction';
 export { formatEuros, euros, type Cents } from './money';
 export { formatDateFr, aujourdhuiIso } from './dates';

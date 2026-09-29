@@ -1,4 +1,4 @@
-import { situationVierge, type Descendant, type Enfant, type FrereSoeur, type SimulationInput } from '../engine';
+import { situationVierge, type Descendant, type Enfant, type FrereSoeur, type SimulationInput } from '../../engine';
 
 const enfant = (id: string, nom: string, o: Partial<Enfant> = {}): Enfant => ({
   id,

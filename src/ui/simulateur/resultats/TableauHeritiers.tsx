@@ -1,4 +1,4 @@
-import { formatEuros, type LigneHeritier, type Resultat } from '../../engine';
+import { formatEuros, type LigneHeritier, type Resultat } from '../../../engine';
 
 function Montant({ v, fort = false }: { v: number; fort?: boolean }) {
   return <span className={`chiffre whitespace-nowrap text-encre ${fort ? 'font-semibold' : ''}`}>{formatEuros(v)}</span>;

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { nouvelId, type Branche, type Descendant, type Enfant, type FrereSoeur, type Lignee, type LienTiers, type SimulationInput } from '../../engine';
+import { nouvelId, type Branche, type Descendant, type Enfant, type FrereSoeur, type Lignee, type LienTiers, type SimulationInput } from '../../../engine';
 import type { Maj } from '../etat';
-import { Bouton, Carte, Case, ChampAge, ChampTexte, Choix, Grille, Segmente, Vide } from '../composants/ui';
+import { Bouton, Carte, Case, ChampAge, ChampTexte, Choix, Grille, Segmente, Vide } from '../../composants/ui';
 
 type Lignage = 'descendant' | 'fratrie';
 
