@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-encre: #1c2433;
+  --color-encre-2: #4a5263;
+  --color-encre-3: #6f7686;
+  --color-papier: #f7f5f0;
+  --color-carte: #fffefb;
+  --color-trait: #e2ddd2;
+  --color-trait-fort: #cfc8b8;
+  --color-marine: #1f3358;
+  --color-marine-clair: #e8edf5;
+  --color-or: #9a6f22;
+  --color-or-clair: #f6efe0;
+
+  /* Séries du graphique (palette validée : scripts/validate_palette.js, mode clair) */
+  --color-serie-net: #3a64a8;
+  --color-serie-droits: #b87a1e;
+
+  /* Statuts */
+  --color-erreur: #a3312b;
+  --color-erreur-fond: #fbeceb;
+  --color-avert: #8a5a00;
+  --color-avert-fond: #fdf3e1;
+  --color-info: #2b5a8a;
+  --color-info-fond: #eaf1f8;
+  --color-hors: #5d4a8a;
+  --color-hors-fond: #f0ecf8;
+}
+
+html {
+  background: var(--color-papier);
+  color: var(--color-encre);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  background: var(--color-papier);
+}
+
+.chiffre {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  html,
+  body {
+    background: #fff;
+  }
+  .carte-impression {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+}

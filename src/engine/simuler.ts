@@ -1,0 +1,327 @@
+import { construireAnnuaire } from './annuaire';
+import { BAREME_2026, type Bareme } from './config/bareme-2026';
+import { estDansLeDelai } from './dates';
+import { tauxUsufruit } from './demembrement';
+import { descriptionQuote, devoluer } from './devolution';
+import { calculerDroits, profilFiscal } from './fiscalite';
+import { Fraction } from './fraction';
+import { liquider } from './liquidation';
+import { appliquerFraction, euros, formatEuros, mulDiv, somme, type Cents } from './money';
+import { verifierPerimetre } from './perimetre';
+import { repartirAvecRapport } from './rapport';
+import { calculerReserveEtLegs } from './reserve';
+import { construireSouches, membresDesSouches } from './souches';
+import type { Alerte, Etape, Id, LigneEtape, LigneHeritier, Resultat, SimulationInput } from './types';
+import { valider } from './validation';
+
+interface ValeursNominales {
+  pp: Cents;
+  us: Cents;
+  np: Cents;
+}
+
+/**
+ * Point d'entrée du moteur : situation saisie → résultat complet (répartition civile, fiscalité,
+ * détail pas à pas, alertes). Fonction pure, sans effet de bord.
+ *
+ * Enchaînement :
+ *  1. validation des saisies et détection du hors périmètre ;
+ *  2. liquidation du régime matrimonial et actif net successoral ;
+ *  3. masse de calcul, réserve, quotité disponible et legs (C. civ. art. 912 et s.) ;
+ *  4. dévolution légale de la masse restante (C. civ. art. 731 et s.) ;
+ *  5. rapport civil des donations entre descendants (C. civ. art. 843 et s.) ;
+ *  6. valorisation fiscale du démembrement (CGI art. 669) ;
+ *  7. droits de succession par bénéficiaire (CGI art. 777 et s.).
+ */
+export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): Resultat {
+  const alertesValidation = valider(input, bareme);
+  const alertes: Alerte[] = [...alertesValidation, ...verifierPerimetre(input)];
+  if (alertesValidation.some((a) => a.niveau === 'erreur')) return resultatVide(alertes);
+
+  const etapes: Etape[] = [];
+  const { famille } = input;
+  const conjoint = famille.conjoint;
+  const marie = conjoint?.statut === 'marie';
+
+  // 2. Liquidation
+  const liq = liquider(input, bareme);
+  etapes.push(liq.etape);
+  alertes.push(...liq.alertes);
+  const actifNet = Math.max(0, liq.liquidation.actifNet);
+
+  // 3. Réserve, quotité disponible et legs
+  const annuaire = construireAnnuaire(famille);
+  const souchesDesc = construireSouches(famille.enfants);
+  const membresDesc = membresDesSouches(souchesDesc);
+  const estRapportable = (beneficiaireId: Id, nature: string) => nature === 'avancement_de_part' && membresDesc.has(beneficiaireId);
+  const legs = input.defunt.testament ? input.legs : [];
+  const res = calculerReserveEtLegs({
+    actifNet,
+    donations: input.donations.map((d) => ({ montant: euros(d.montant), rapportable: estRapportable(d.beneficiaireId, d.nature) })),
+    legs,
+    nombreEnfants: souchesDesc.length,
+    conjointReservataire: marie && souchesDesc.length === 0,
+    bareme,
+  });
+  etapes.push(res.etape);
+  alertes.push(...res.alertes);
+
+  const legsParBeneficiaire = new Map<Id, Cents>();
+  if (legs.length > 0) {
+    const lignes: LigneEtape[] = [];
+    for (const l of legs) {
+      const retenu = res.legsRetenus.get(l.id) ?? 0;
+      legsParBeneficiaire.set(l.beneficiaireId, (legsParBeneficiaire.get(l.beneficiaireId) ?? 0) + retenu);
+      const nom = annuaire.get(l.beneficiaireId)?.personne.nom ?? '?';
+      const objet =
+        l.type === 'quotite_disponible' ? 'quotité disponible' : l.type === 'fraction' ? `${l.numerateur}/${l.denominateur} de la succession` : 'somme d’argent';
+      lignes.push({ libelle: `Legs à ${nom} (${objet})`, montant: retenu });
+    }
+    etapes.push({ id: 'legs', titre: 'Legs (testament)', articles: ['C. civ. art. 1002', 'C. civ. art. 1003', 'C. civ. art. 1010', 'C. civ. art. 1014'], lignes });
+    if (marie && conjoint && legs.some((l) => l.beneficiaireId !== conjoint.id)) {
+      alertes.push({
+        niveau: 'info',
+        code: 'cumul_legs_conjoint',
+        message:
+          'Les legs sont prélevés avant la dévolution légale ; les droits du conjoint sont calculés sur le solde. Le respect du disponible spécial entre époux (art. 1094-1) en présence de legs à des tiers n’est pas vérifié.',
+        articles: ['C. civ. art. 758-5', 'C. civ. art. 1094-1'],
+        etape: 'options',
+      });
+    }
+  }
+  const masseDevolue = actifNet - res.reserve.legsRetenus;
+
+  // 4. Dévolution légale
+  const dev = devoluer({
+    famille,
+    donationDernierVivant: input.defunt.donationDernierVivant,
+    optionDemandee: input.optionConjoint,
+    bareme,
+  });
+  alertes.push(...dev.alertes);
+
+  const valeurs = new Map<Id, ValeursNominales>();
+  for (const [id, q] of dev.quotes) {
+    valeurs.set(id, {
+      pp: appliquerFraction(masseDevolue, q.pp),
+      us: appliquerFraction(masseDevolue, q.us),
+      np: appliquerFraction(masseDevolue, q.np),
+    });
+  }
+
+  // 5. Rapport civil entre descendants
+  let rapportApplique = false;
+  let etapeRapport: Etape | null = null;
+  if (dev.groupeDescendants) {
+    const g = dev.groupeDescendants;
+    const ppGroupe = appliquerFraction(masseDevolue, g.pp);
+    const npGroupe = appliquerFraction(masseDevolue, g.np);
+    const partGroupe = ppGroupe + npGroupe;
+    const rapports = new Map<Id, Cents>();
+    for (const d of input.donations) {
+      if (estRapportable(d.beneficiaireId, d.nature)) rapports.set(d.beneficiaireId, (rapports.get(d.beneficiaireId) ?? 0) + euros(d.montant));
+    }
+    const r = repartirAvecRapport(g.souches, partGroupe, rapports);
+    for (const [id, v] of r.valeurs) {
+      valeurs.set(id, {
+        pp: partGroupe ? mulDiv(ppGroupe, v, partGroupe) : 0,
+        us: 0,
+        np: partGroupe ? mulDiv(npGroupe, v, partGroupe) : 0,
+      });
+    }
+    alertes.push(...r.alertes);
+    if (rapports.size > 0) {
+      rapportApplique = true;
+      etapeRapport = {
+        id: 'rapport',
+        titre: 'Rapport civil des donations',
+        articles: ['C. civ. art. 843', 'C. civ. art. 848', 'C. civ. art. 858'],
+        lignes: [
+          { texte: 'Les donations en avancement de part sont rapportées « en moins prenant », pour leur montant nominal (sans réévaluation).' },
+          ...r.lignes,
+        ],
+      };
+    }
+  }
+  if (input.donations.some((d) => d.nature === 'avancement_de_part' && !membresDesc.has(d.beneficiaireId) && annuaire.get(d.beneficiaireId)?.role !== 'conjoint')) {
+    alertes.push({
+      niveau: 'info',
+      code: 'rapport_hors_descendants',
+      message: 'Le rapport civil n’est calculé qu’entre descendants : les autres donations sont traitées comme imputées sur la quotité disponible.',
+      articles: ['C. civ. art. 843'],
+      etape: 'patrimoine',
+    });
+  }
+
+  etapes.push({
+    id: 'devolution',
+    titre: 'Dévolution légale',
+    articles: dev.articles,
+    lignes: [
+      { libelle: 'Masse à partager (actif net − legs)', montant: masseDevolue },
+      ...dev.lignes,
+      ...[...dev.quotes.keys()].map((id) => {
+        const v = valeurs.get(id)!;
+        const fiche = annuaire.get(id)!;
+        return {
+          libelle: `${fiche.personne.nom} — ${fiche.libelleLien}`,
+          texte: `${descriptionQuote(dev.quotes.get(id)!)}${rapportApplique && membresDesc.has(id) ? ' (valeur après rapport)' : ''}`,
+          montant: v.pp + v.us + v.np,
+        };
+      }),
+    ],
+  });
+
+  if (etapeRapport) etapes.push(etapeRapport);
+
+  // 6. Démembrement
+  const usufruitPresent = [...valeurs.values()].some((v) => v.us > 0);
+  const tauxUs = usufruitPresent && conjoint ? tauxUsufruit(conjoint.age, bareme) : null;
+  const tauxNp = tauxUs ? Fraction.UN.moins(tauxUs) : null;
+  if (tauxUs && tauxNp && conjoint) {
+    etapes.push({
+      id: 'demembrement',
+      titre: 'Valorisation de l’usufruit et de la nue-propriété',
+      articles: ['CGI art. 669'],
+      lignes: [
+        { texte: `Usufruitier âgé de ${conjoint.age} ans : usufruit ${pourcent(tauxUs)}, nue-propriété ${pourcent(tauxNp)} de la valeur en pleine propriété.` },
+      ],
+    });
+  }
+
+  // 7. Fiscalité par bénéficiaire
+  const beneficiaires = [...annuaire.keys()].filter((id) => dev.quotes.has(id) || legsParBeneficiaire.has(id));
+  const heritiers: LigneHeritier[] = [];
+  for (const id of beneficiaires) {
+    const fiche = annuaire.get(id)!;
+    const v = valeurs.get(id) ?? { pp: 0, us: 0, np: 0 };
+    const quote = dev.quotes.get(id) ?? { pp: Fraction.ZERO, us: Fraction.ZERO, np: Fraction.ZERO };
+    const valeurLegs = legsParBeneficiaire.get(id) ?? 0;
+    const valeurUs = tauxUs ? appliquerFraction(v.us, tauxUs) : 0;
+    const valeurNp = tauxNp ? appliquerFraction(v.np, tauxNp) : v.np;
+    const valeurRecue = v.pp + valeurUs + valeurNp + valeurLegs;
+
+    const representation = dev.representation.get(id);
+    const profil = profilFiscal(fiche, representation, bareme);
+    const donationsDans15Ans = (beneficiaireId: Id) =>
+      somme(
+        input.donations
+          .filter((d) => d.beneficiaireId === beneficiaireId && estDansLeDelai(d.date, input.dateDeces, bareme.rappelFiscalAnnees))
+          .map((d) => euros(d.montant)),
+      );
+    let donationsRappelees = donationsDans15Ans(id);
+    if (representation?.parRepresentation) {
+      // Les représentants supportent le rappel des donations faites au représenté, au prorata de leurs droits.
+      donationsRappelees += appliquerFraction(donationsDans15Ans(representation.teteSoucheId), representation.partDansSouche);
+    }
+
+    const calcul = profil.exonere
+      ? null
+      : calculerDroits({ valeurRecue, abattement: profil.abattement, donationsRappelees, tarif: profil.tarif });
+    const droits = calcul?.droits ?? 0;
+
+    const partCivile = [
+      !quote.pp.estNulle() || !quote.us.estNulle() || !quote.np.estNulle()
+        ? `${descriptionQuote(quote)}${rapportApplique && membresDesc.has(id) ? ' (avant rapport)' : ''}`
+        : null,
+      valeurLegs ? `legs de ${formatEuros(valeurLegs)}` : null,
+    ]
+      .filter(Boolean)
+      .join(' + ');
+
+    heritiers.push({
+      personneId: id,
+      nom: fiche.personne.nom,
+      lien: fiche.libelleLien,
+      partCivile: partCivile || 'aucune part',
+      quote,
+      valeurPleinePropriete: v.pp,
+      valeurUsufruitNominale: v.us,
+      valeurNueProprieteNominale: v.np,
+      valeurLegs,
+      valeurRecue,
+      categorieFiscale: profil.categorie,
+      libelleTarif: profil.libelleTarif,
+      exonere: profil.exonere,
+      motifExoneration: profil.motifExoneration,
+      abattementLegal: profil.abattement,
+      donationsRappelees,
+      abattementConsommeParDonations: calcul?.abattementConsommeParDonations ?? 0,
+      abattementApplique: calcul?.abattementApplique ?? 0,
+      baseTaxable: calcul?.baseTaxable ?? 0,
+      droits,
+      netPercu: valeurRecue - droits,
+      tranches: calcul?.tranches ?? [],
+    });
+
+    const lignes: LigneEtape[] = [];
+    if (v.pp) lignes.push({ libelle: 'Pleine propriété', montant: v.pp });
+    if (valeurLegs) lignes.push({ libelle: 'Legs', montant: valeurLegs });
+    if (v.us && tauxUs) lignes.push({ libelle: `Usufruit : ${formatEuros(v.us)} × ${pourcent(tauxUs)}`, montant: valeurUs });
+    if (v.np && tauxNp) lignes.push({ libelle: `Nue-propriété : ${formatEuros(v.np)} × ${pourcent(tauxNp)}`, montant: valeurNp });
+    lignes.push({ libelle: 'Valeur reçue (assiette fiscale)', montant: valeurRecue });
+    if (profil.exonere) {
+      lignes.push({ texte: `${profil.motifExoneration} : aucun droit dû.` });
+    } else if (calcul) {
+      lignes.push({ libelle: 'Tarif applicable', texte: profil.libelleTarif });
+      lignes.push({ libelle: profil.libelleAbattement, montant: profil.abattement });
+      if (donationsRappelees) {
+        lignes.push(
+          { libelle: `Donations de moins de ${bareme.rappelFiscalAnnees} ans rappelées`, montant: donationsRappelees },
+          { libelle: 'Abattement déjà consommé par ces donations', montant: -calcul.abattementConsommeParDonations },
+        );
+        if (calcul.baseDonationsRappelees) {
+          lignes.push({ libelle: 'Tranches du barème déjà utilisées par les donations', montant: calcul.baseDonationsRappelees });
+        }
+      }
+      lignes.push({ libelle: 'Abattement appliqué', montant: -calcul.abattementApplique });
+      lignes.push({ libelle: 'Base taxable', montant: calcul.baseTaxable });
+      for (const t of calcul.tranches) {
+        lignes.push({
+          libelle: `  ${formatEuros(t.base, t.base % 100 !== 0)} × ${t.tauxPourcent} % (tranche ${formatEuros(t.de)} → ${t.a === null ? '∞' : formatEuros(t.a)})`,
+          montant: t.droits,
+        });
+      }
+      lignes.push({ libelle: 'Droits dus (arrondis à l’euro)', montant: droits });
+    }
+    lignes.push({ libelle: 'Net perçu', montant: valeurRecue - droits });
+    etapes.push({ id: `fiscalite-${id}`, titre: `Droits de succession — ${fiche.personne.nom}`, articles: profil.articles, lignes });
+  }
+
+  const totalDroits = somme(heritiers.map((h) => h.droits));
+  return {
+    valide: true,
+    alertes,
+    etapes,
+    liquidation: liq.liquidation,
+    reserve: res.reserve,
+    masseDevolue,
+    optionsConjointOuvertes: dev.optionsConjoint,
+    optionConjointRetenue: dev.optionRetenue,
+    tauxUsufruit: tauxUs,
+    heritiers,
+    totalDroits,
+    totalNet: somme(heritiers.map((h) => h.netPercu)),
+  };
+}
+
+function resultatVide(alertes: Alerte[]): Resultat {
+  return {
+    valide: false,
+    alertes,
+    etapes: [],
+    liquidation: null,
+    reserve: null,
+    masseDevolue: 0,
+    optionsConjointOuvertes: [],
+    optionConjointRetenue: null,
+    tauxUsufruit: null,
+    heritiers: [],
+    totalDroits: 0,
+    totalNet: 0,
+  };
+}
+
+function pourcent(f: Fraction): string {
+  return `${Math.round(f.toNumber() * 100)} %`;
+}

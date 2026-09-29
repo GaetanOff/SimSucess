@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { simuler } from '../simuler';
+import { conjoint, donation, e, enfant, legs, ligne, situation } from './fabrique';
+
+describe('Liquidation du régime matrimonial', () => {
+  it('communauté : dettes communes partagées par moitié, frais funéraires plafonnés (CGI art. 775)', () => {
+    /* Actif : 100 000 + 400 000 / 2 = 300 000 ; passif : 10 000 + 40 000 / 2 + 1 500 = 31 500 ; net 268 500. */
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.famille.enfants = [enfant('A')];
+        s.patrimoine = { biensPropres: 100_000, biensCommuns: 400_000, dettesPropres: 10_000, dettesCommunes: 40_000, fraisFuneraires: 4_000 };
+      }),
+    );
+    const l = res.liquidation!;
+    expect(l.actifBrut).toBe(e(300_000));
+    expect(l.fraisFunerairesDeduits).toBe(e(1_500));
+    expect(l.passif).toBe(e(31_500));
+    expect(l.actifNet).toBe(e(268_500));
+    expect(l.partNetteSurvivant).toBe(e(180_000));
+  });
+
+  it('communauté universelle avec attribution intégrale : rien n’entre dans la succession', () => {
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.defunt.regime = 'communaute_universelle';
+        s.defunt.clauseAttributionIntegrale = true;
+        s.famille.enfants = [enfant('A'), enfant('B', { commun: false })];
+        s.patrimoine.biensCommuns = 800_000;
+      }),
+    );
+    expect(res.liquidation?.actifNet).toBe(0);
+    expect(res.liquidation?.partNetteSurvivant).toBe(e(800_000));
+    expect(res.alertes.some((a) => a.code === 'action_en_retranchement')).toBe(true);
+  });
+
+  it('communauté universelle sans clause : partage par moitié', () => {
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.defunt.regime = 'communaute_universelle';
+        s.famille.enfants = [enfant('A')];
+        s.patrimoine.biensCommuns = 800_000;
+      }),
+    );
+    expect(res.liquidation?.actifNet).toBe(e(400_000));
+  });
+
+  it('séparation de biens : quote-part indivise du défunt', () => {
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.defunt.regime = 'separation_de_biens';
+        s.defunt.quotePartIndivisPourcent = 70;
+        s.famille.enfants = [enfant('A')];
+        s.patrimoine.biensCommuns = 100_000;
+        s.patrimoine.biensPropres = 50_000;
+      }),
+    );
+    expect(res.liquidation?.regimeApplique).toBe('indivision');
+    expect(res.liquidation?.actifNet).toBe(e(120_000));
+  });
+
+  it('succession déficitaire : alerte et aucune valeur transmise', () => {
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A')];
+        s.patrimoine.biensPropres = 50_000;
+        s.patrimoine.dettesPropres = 80_000;
+      }),
+    );
+    expect(res.liquidation?.actifNet).toBe(e(-30_000));
+    expect(res.alertes.some((a) => a.code === 'succession_deficitaire')).toBe(true);
+    expect(ligne(res, 'A').valeurRecue).toBe(0);
+  });
+});
+
+describe('Réserve héréditaire et quotité disponible — C. civ. art. 913 et 914-1', () => {
+  it.each([
+    [1, '1/2'],
+    [2, '2/3'],
+    [3, '3/4'],
+    [5, '3/4'],
+  ])('%i enfant(s) : réserve %s', (n, reserve) => {
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = Array.from({ length: n }, (_, i) => enfant(`E${i}`));
+        s.patrimoine.biensPropres = 120_000;
+      }),
+    );
+    expect(res.reserve?.fractionReserve.toString()).toBe(reserve);
+  });
+
+  it('legs excédant la quotité disponible : réduction proportionnelle (art. 926)', () => {
+    /*
+     * 1 enfant, 400 000 € ; legs de 3/4 à un ami → QD 1/2 = 200 000 € : legs réduit à 200 000 €.
+     * Ami : 200 000 − 1 594 = 198 406 € × 60 % = 119 043,60 → 119 044 €. Enfant : 200 000 €.
+     */
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A')];
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: false }];
+        s.patrimoine.biensPropres = 400_000;
+        s.defunt.testament = true;
+        s.legs = [legs('Ami', { type: 'fraction', numerateur: 3, denominateur: 4 })];
+      }),
+    );
+    expect(res.reserve?.legsDemandes).toBe(e(300_000));
+    expect(res.reserve?.legsRetenus).toBe(e(200_000));
+    expect(res.reserve?.atteinte).toBe(true);
+    expect(res.alertes.some((a) => a.code === 'reduction_legs')).toBe(true);
+    expect(ligne(res, 'Ami').droits).toBe(e(119_044));
+    expect(ligne(res, 'A').valeurRecue).toBe(e(200_000));
+  });
+
+  it('legs de la quotité disponible avec 2 enfants : 1/3', () => {
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A'), enfant('B')];
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: false }];
+        s.patrimoine.biensPropres = 300_000;
+        s.defunt.testament = true;
+        s.legs = [legs('Ami', { type: 'quotite_disponible' })];
+      }),
+    );
+    expect(ligne(res, 'Ami').valeurLegs).toBe(e(100_000));
+    expect(ligne(res, 'A').valeurRecue).toBe(e(100_000));
+  });
+
+  it('conjoint réservataire pour 1/4 en l’absence de descendant (art. 914-1)', () => {
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: false }];
+        s.patrimoine.biensPropres = 400_000;
+        s.defunt.testament = true;
+        s.legs = [legs('Ami', { type: 'fraction', numerateur: 1, denominateur: 1 })];
+      }),
+    );
+    expect(res.reserve?.conjointReservataire).toBe(true);
+    expect(ligne(res, 'Ami').valeurLegs).toBe(e(300_000));
+    expect(ligne(res, 'Conjoint').valeurRecue).toBe(e(100_000));
+  });
+
+  it('donations hors part excédant la quotité disponible : atteinte signalée', () => {
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A'), enfant('B')];
+        s.patrimoine.biensPropres = 100_000;
+        s.donations = [donation('A', 200_000, '2020-01-01', 'hors_part')];
+      }),
+    );
+    /* Masse de calcul 300 000 € ; QD 1/3 = 100 000 € < 200 000 € donnés hors part. */
+    expect(res.reserve?.quotiteDisponible).toBe(e(100_000));
+    expect(res.reserve?.atteinte).toBe(true);
+    expect(res.alertes.some((a) => a.code === 'atteinte_reserve_donations')).toBe(true);
+  });
+});
+
+describe('Rapport civil — C. civ. art. 843 et s.', () => {
+  it('donation rapportable excédant la part : le donataire ne reçoit rien, alerte', () => {
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A'), enfant('B')];
+        s.patrimoine.biensPropres = 100_000;
+        s.donations = [donation('A', 300_000, '2020-01-01')];
+      }),
+    );
+    expect(ligne(res, 'A').valeurRecue).toBe(0);
+    expect(ligne(res, 'B').valeurRecue).toBe(e(100_000));
+    expect(res.alertes.some((a) => a.code === 'rapport_excedentaire')).toBe(true);
+  });
+
+  it('avec usufruit du conjoint, le rapport s’applique à la nue-propriété des enfants', () => {
+    /* Succession 400 000 € ; donation 100 000 € à A. Masse 500 000 → A 150 000, B 250 000 en nue-propriété nominale. */
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.famille.enfants = [enfant('A'), enfant('B')];
+        s.patrimoine.biensPropres = 400_000;
+        s.donations = [donation('A', 100_000, '2020-01-01')];
+        s.optionConjoint = 'usufruit_total';
+      }),
+    );
+    expect(ligne(res, 'A').valeurNueProprieteNominale).toBe(e(150_000));
+    expect(ligne(res, 'B').valeurNueProprieteNominale).toBe(e(250_000));
+  });
+});

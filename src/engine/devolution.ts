@@ -1,0 +1,307 @@
+import type { Bareme } from './config/bareme-2026';
+import { Fraction } from './fraction';
+import { fractionsReserve } from './reserve';
+import { construireSouches, partagerFratrie, partagerParSouche, type PartSouche, type Souche } from './souches';
+import type { Alerte, Enfant, Famille, Id, LigneEtape, OptionConjoint, Quote } from './types';
+
+export const LIBELLES_OPTIONS: Record<OptionConjoint, string> = {
+  usufruit_total: 'Totalité en usufruit',
+  quart_pp: '1/4 en pleine propriété',
+  quotite_disponible_pp: 'Quotité disponible en pleine propriété',
+  quart_pp_trois_quarts_us: '1/4 en pleine propriété et 3/4 en usufruit',
+};
+
+export type Ordre =
+  | 'descendants'
+  | 'conjoint_et_parents'
+  | 'conjoint_seul'
+  | 'parents_et_fratrie'
+  | 'parents'
+  | 'ascendants_ordinaires'
+  | 'aucun';
+
+export interface Devolution {
+  ordre: Ordre;
+  /** Quote de chaque héritier dans la masse dévolue. */
+  quotes: Map<Id, Quote>;
+  /** Informations de représentation (descendants et fratrie). */
+  representation: Map<Id, PartSouche>;
+  /** Groupe des descendants, pour le rapport civil. */
+  groupeDescendants: { souches: Souche[]; pp: Fraction; np: Fraction } | null;
+  optionsConjoint: OptionConjoint[];
+  optionRetenue: OptionConjoint | null;
+  lignes: LigneEtape[];
+  articles: string[];
+  alertes: Alerte[];
+}
+
+const Z = Fraction.ZERO;
+const quotePP = (pp: Fraction): Quote => ({ pp, us: Z, np: Z });
+
+/**
+ * Dévolution légale (C. civ. art. 731 et s.) de la masse restant après legs.
+ *
+ * Ordres (art. 734) : descendants > père et mère + frères et sœurs > ascendants ordinaires >
+ * collatéraux ordinaires. Le conjoint marié concourt avec les descendants (art. 757) et les
+ * père et mère (art. 757-1), et exclut les autres (art. 757-2). Le partenaire de PACS et le
+ * concubin n'ont aucune vocation légale.
+ */
+export function devoluer(params: {
+  famille: Famille;
+  donationDernierVivant: boolean;
+  optionDemandee: OptionConjoint | null;
+  bareme: Bareme;
+}): Devolution {
+  const { famille, donationDernierVivant, optionDemandee, bareme } = params;
+  const quotes = new Map<Id, Quote>();
+  let representation = new Map<Id, PartSouche>();
+  const lignes: LigneEtape[] = [];
+  const articles: string[] = ['C. civ. art. 731', 'C. civ. art. 734'];
+  const alertes: Alerte[] = [];
+  let optionsConjoint: OptionConjoint[] = [];
+  let optionRetenue: OptionConjoint | null = null;
+  let groupeDescendants: Devolution['groupeDescendants'] = null;
+  let ordre: Ordre;
+
+  const conjoint = famille.conjoint;
+  const conjointHeritier = conjoint?.statut === 'marie' ? conjoint : null;
+  if (conjoint && !conjointHeritier) {
+    alertes.push({
+      niveau: 'info',
+      code: 'partenaire_sans_droit_legal',
+      message: `${conjoint.statut === 'pacse' ? 'Le partenaire de PACS' : 'Le concubin'} n’a aucun droit légal dans la succession : seul un testament peut le gratifier.`,
+      articles: ['C. civ. art. 515-6', 'C. civ. art. 756'],
+      etape: 'famille',
+    });
+  }
+
+  const souchesDesc = construireSouches(famille.enfants);
+
+  if (souchesDesc.length > 0) {
+    // ── 1er ordre : descendants ──
+    ordre = 'descendants';
+    articles.push('C. civ. art. 735', 'C. civ. art. 744', 'C. civ. art. 751', 'C. civ. art. 753');
+    const representes = souchesDesc.filter((s) => !s.vivant).length;
+    lignes.push({
+      texte: `Présence de descendants (1er ordre) : ${souchesDesc.length} souche(s)${representes ? `, dont ${representes} par représentation` : ''}.`,
+    });
+
+    let pp = Fraction.UN;
+    let np = Z;
+    if (conjointHeritier) {
+      const tousCommuns = souchesDesc.every((s) => (s.personne as Enfant).commun);
+      if (donationDernierVivant) {
+        optionsConjoint = ['usufruit_total', 'quart_pp_trois_quarts_us', 'quotite_disponible_pp'];
+        articles.push('C. civ. art. 1094-1');
+        lignes.push({ texte: 'Donation au dernier vivant : options de l’article 1094-1 ouvertes au conjoint.' });
+      } else if (tousCommuns) {
+        optionsConjoint = ['usufruit_total', 'quart_pp'];
+        articles.push('C. civ. art. 757', 'C. civ. art. 758-4');
+        lignes.push({ texte: 'Tous les enfants sont issus des deux époux : option entre l’usufruit de la totalité et 1/4 en pleine propriété.' });
+      } else {
+        optionsConjoint = ['quart_pp'];
+        articles.push('C. civ. art. 757');
+        lignes.push({ texte: 'Au moins un enfant n’est pas issu des deux époux : le conjoint recueille 1/4 en pleine propriété, sans option.' });
+      }
+      optionRetenue = choisirOption(optionsConjoint, optionDemandee, alertes);
+      lignes.push({ libelle: 'Option retenue pour le conjoint', texte: LIBELLES_OPTIONS[optionRetenue] });
+
+      const quart = Fraction.fromTuple(bareme.civil.conjointQuartPleinePropriete);
+      let qConjoint: Quote;
+      switch (optionRetenue) {
+        case 'usufruit_total':
+          qConjoint = { pp: Z, us: Fraction.UN, np: Z };
+          pp = Z;
+          np = Fraction.UN;
+          break;
+        case 'quart_pp':
+          qConjoint = quotePP(quart);
+          pp = Fraction.UN.moins(quart);
+          break;
+        case 'quotite_disponible_pp': {
+          const { quotiteDisponible } = fractionsReserve(souchesDesc.length, false, bareme);
+          qConjoint = quotePP(quotiteDisponible);
+          pp = Fraction.UN.moins(quotiteDisponible);
+          break;
+        }
+        case 'quart_pp_trois_quarts_us':
+          qConjoint = { pp: quart, us: Fraction.UN.moins(quart), np: Z };
+          pp = Z;
+          np = Fraction.UN.moins(quart);
+          break;
+      }
+      quotes.set(conjointHeritier.id, qConjoint);
+    }
+
+    representation = partagerParSouche(souchesDesc, Fraction.UN);
+    for (const [id, part] of representation) {
+      quotes.set(id, { pp: pp.fois(part.fraction), us: Z, np: np.fois(part.fraction) });
+    }
+    groupeDescendants = { souches: souchesDesc, pp, np };
+    lignes.push({ texte: `Part des descendants : ${descriptionQuote({ pp, us: Z, np })}, partagée par souche.` });
+  } else {
+    const parents = [famille.pere, famille.mere].filter((p) => p.vivant);
+    const souchesFratrie = construireSouches(famille.freresSoeurs);
+
+    if (conjointHeritier) {
+      if (donationDernierVivant) {
+        // Pas de descendant : la quotité disponible entre époux porte sur la totalité (art. 1094).
+        ordre = 'conjoint_seul';
+        optionsConjoint = ['quotite_disponible_pp'];
+        optionRetenue = 'quotite_disponible_pp';
+        articles.push('C. civ. art. 1094');
+        quotes.set(conjointHeritier.id, quotePP(Fraction.UN));
+        lignes.push({ texte: 'Pas de descendant et donation au dernier vivant : le conjoint recueille la totalité en pleine propriété.' });
+        if (parents.length > 0) {
+          alertes.push({
+            niveau: 'info',
+            code: 'droit_retour_parents',
+            message: 'Les père et mère conservent un droit de retour légal sur les biens qu’ils avaient donnés au défunt (C. civ. art. 738-2). Il n’est pas calculé.',
+            articles: ['C. civ. art. 738-2'],
+          });
+        }
+      } else if (parents.length > 0) {
+        // Art. 757-1 : conjoint en concours avec les père et mère.
+        ordre = 'conjoint_et_parents';
+        articles.push('C. civ. art. 757-1');
+        const partConjoint = Fraction.fromTuple(
+          parents.length === 2 ? bareme.civil.conjointAvecDeuxParents : bareme.civil.conjointAvecUnParent,
+        );
+        quotes.set(conjointHeritier.id, quotePP(partConjoint));
+        const partParent = Fraction.UN.moins(partConjoint).divisePar(parents.length);
+        for (const p of parents) quotes.set(p.id, quotePP(partParent));
+        lignes.push({
+          texte: `Pas de descendant, ${parents.length} parent(s) survivant(s) : le conjoint recueille ${partConjoint.toString()}, chaque parent ${partParent.toString()}.`,
+        });
+      } else {
+        // Art. 757-2 : le conjoint recueille toute la succession.
+        ordre = 'conjoint_seul';
+        articles.push('C. civ. art. 757-2');
+        quotes.set(conjointHeritier.id, quotePP(Fraction.UN));
+        lignes.push({ texte: 'Ni descendant ni père ni mère : le conjoint recueille toute la succession (les frères et sœurs sont exclus).' });
+      }
+      if (!donationDernierVivant && parents.length === 0 && souchesFratrie.length > 0) {
+        alertes.push({
+          niveau: 'info',
+          code: 'droit_retour_fratrie',
+          message: 'Les frères et sœurs disposent d’un droit de retour sur la moitié des biens de famille reçus par le défunt de ses ascendants (C. civ. art. 757-3). Il n’est pas calculé.',
+          articles: ['C. civ. art. 757-3'],
+        });
+      }
+      if (parents.length === 0 && famille.grandsParents.length > 0) {
+        alertes.push({
+          niveau: 'info',
+          code: 'creance_aliments_ascendants',
+          message: 'Les ascendants autres que les père et mère, dans le besoin, disposent d’une créance d’aliments contre la succession (C. civ. art. 758). Elle n’est pas calculée.',
+          articles: ['C. civ. art. 758'],
+        });
+      }
+    } else if (souchesFratrie.length > 0) {
+      // ── 2e ordre : parents privilégiés + collatéraux privilégiés (art. 737 et 738) ──
+      ordre = 'parents_et_fratrie';
+      articles.push('C. civ. art. 737', 'C. civ. art. 738', 'C. civ. art. 752');
+      const partParent = Fraction.fromTuple(bareme.civil.parentEnConcoursAvecFratrie);
+      for (const p of parents) quotes.set(p.id, quotePP(partParent));
+      const partFratrie = Fraction.UN.moins(partParent.fois(parents.length));
+      const { parts, mixte } = partagerFratrie(souchesFratrie, partFratrie);
+      representation = parts;
+      for (const [id, part] of parts) quotes.set(id, quotePP(part.fraction));
+      if (mixte) articles.push('C. civ. art. 752-2');
+      lignes.push({
+        texte:
+          (parents.length
+            ? `${parents.length} parent(s) survivant(s) : ${partParent.toString()} chacun. `
+            : 'Père et mère prédécédés. ') +
+          `Frères et sœurs (et leurs représentants) : ${partFratrie.toString()}` +
+          (mixte ? ', divisé par moitié entre lignes paternelle et maternelle (demi-frères / demi-sœurs).' : ', partagé par souche.'),
+      });
+    } else if (parents.length > 0) {
+      ordre = 'parents';
+      articles.push('C. civ. art. 736');
+      if (parents.length === 2) {
+        for (const p of parents) quotes.set(p.id, quotePP(Fraction.of(1, 2)));
+        lignes.push({ texte: 'Ni descendant, ni conjoint, ni frère ou sœur : les père et mère recueillent chacun la moitié.' });
+      } else {
+        const survivant = parents[0]!;
+        const autreBranche = survivant === famille.pere ? 'maternelle' : 'paternelle';
+        const ascendantsAutreBranche = famille.grandsParents.filter((g) => g.branche === autreBranche);
+        if (ascendantsAutreBranche.length > 0) {
+          articles.push('C. civ. art. 738-1');
+          quotes.set(survivant.id, quotePP(Fraction.of(1, 2)));
+          const part = Fraction.of(1, 2 * ascendantsAutreBranche.length);
+          for (const g of ascendantsAutreBranche) quotes.set(g.id, quotePP(part));
+          lignes.push({ texte: `Un seul parent survivant : il recueille la moitié, l’autre moitié revient aux ascendants de la branche ${autreBranche}.` });
+        } else {
+          quotes.set(survivant.id, quotePP(Fraction.UN));
+          lignes.push({ texte: 'Un seul parent survivant, sans ascendant dans l’autre branche : il recueille toute la succession.' });
+        }
+      }
+    } else if (famille.grandsParents.length > 0) {
+      // ── 3e ordre : ascendants ordinaires, fente (art. 746 à 748) ──
+      ordre = 'ascendants_ordinaires';
+      articles.push('C. civ. art. 746', 'C. civ. art. 747', 'C. civ. art. 748');
+      const branches = (['paternelle', 'maternelle'] as const)
+        .map((b) => famille.grandsParents.filter((g) => g.branche === b))
+        .filter((l) => l.length > 0);
+      const partBranche = Fraction.of(1, branches.length);
+      for (const membres of branches) {
+        for (const g of membres) quotes.set(g.id, quotePP(partBranche.divisePar(membres.length)));
+      }
+      lignes.push({
+        texte:
+          branches.length === 2
+            ? 'Ascendants ordinaires : la succession est divisée par moitié entre les branches paternelle et maternelle (fente).'
+            : 'Ascendants ordinaires d’une seule branche : ils recueillent toute la succession.',
+      });
+    } else {
+      ordre = 'aucun';
+      alertes.push({
+        niveau: 'hors_perimetre',
+        code: 'collateraux_ordinaires',
+        message:
+          'Aucun héritier des trois premiers ordres : la succession revient aux collatéraux ordinaires (oncles, tantes, cousins… jusqu’au 6e degré, art. 745) ou, à défaut, à l’État (art. 539 et 768). Ce cas n’est pas géré par le simulateur.',
+        articles: ['C. civ. art. 745', 'C. civ. art. 539'],
+        etape: 'famille',
+      });
+    }
+  }
+
+  return { ordre, quotes, representation, groupeDescendants, optionsConjoint, optionRetenue, lignes, articles, alertes };
+}
+
+/**
+ * Retient l'option demandée si elle est ouverte ; à défaut, la première option ouverte.
+ * Sans option exprimée, le conjoint est réputé avoir opté pour l'usufruit (C. civ. art. 758-4).
+ */
+function choisirOption(ouvertes: OptionConjoint[], demandee: OptionConjoint | null, alertes: Alerte[]): OptionConjoint {
+  const defaut = ouvertes[0]!;
+  if (demandee && ouvertes.includes(demandee)) return demandee;
+  if (demandee) {
+    alertes.push({
+      niveau: 'avertissement',
+      code: 'option_non_ouverte',
+      message: `L’option « ${LIBELLES_OPTIONS[demandee]} » n’est pas ouverte au conjoint dans cette situation : « ${LIBELLES_OPTIONS[defaut]} » est retenue.`,
+      articles: ['C. civ. art. 757'],
+      etape: 'options',
+    });
+  } else if (ouvertes.length > 1) {
+    alertes.push({
+      niveau: 'info',
+      code: 'option_par_defaut',
+      message: `Aucune option exprimée : « ${LIBELLES_OPTIONS[defaut]} » est retenue par défaut (à défaut d’option, le conjoint est réputé avoir opté pour l’usufruit, C. civ. art. 758-4).`,
+      articles: ['C. civ. art. 758-4'],
+      etape: 'options',
+    });
+  }
+  return defaut;
+}
+
+/** « 3/8 en pleine propriété », « totalité en usufruit », « 1/4 en pleine propriété et 3/4 en usufruit »… */
+export function descriptionQuote(q: Quote): string {
+  const morceaux: string[] = [];
+  const fmt = (f: Fraction) => (f.egale(Fraction.UN) ? 'totalité' : f.toString());
+  if (!q.pp.estNulle()) morceaux.push(`${fmt(q.pp)} en pleine propriété`);
+  if (!q.us.estNulle()) morceaux.push(`${fmt(q.us)} en usufruit`);
+  if (!q.np.estNulle()) morceaux.push(`${fmt(q.np)} en nue-propriété`);
+  return morceaux.length ? morceaux.join(' et ') : 'aucune part légale';
+}
