@@ -2,11 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { useTitre } from '../../composants/useTitre';
 import { DESCRIPTIONS } from '../descriptions';
 import { Bouton, Champ, ChampTexte, Choix } from '../../composants/ui';
-import { MARQUE } from '../../marque';
+import { aCompleter, MARQUE } from '../../marque';
 import { EnTetePage, Section } from '../composants';
 
 type Profil = 'particulier' | 'professionnel';
-const SUJETS = ['Question sur le simulateur', 'Signaler une erreur de calcul', 'Offre professionnelle', 'Autre'] as const;
+const SUJETS = ['Question sur le simulateur', 'Signaler une erreur de calcul', 'Usage professionnel', 'Autre'] as const;
+
+/** Tant que l'adresse de contact n'est pas renseignée, le formulaire ne peut rien préparer. */
+const CONTACT_CONFIGURE = !aCompleter(MARQUE.email);
 
 /**
  * Formulaire de contact sans serveur : il prépare un e-mail dans la messagerie de l'utilisateur,
@@ -65,6 +68,11 @@ export function Contact() {
             Ne communiquez pas d’informations sensibles sur une succession en cours. Le bouton ouvre votre messagerie avec un e-mail prérempli : rien n’est envoyé tant
             que vous ne l’envoyez pas vous-même.
           </p>
+          {!CONTACT_CONFIGURE && (
+            <p className="rounded-md border border-avert/30 bg-avert-fond px-3 py-2 text-sm">
+              L’adresse de contact de ce site n’est pas encore configurée : le formulaire est désactivé.
+            </p>
+          )}
           {erreur && <p className="rounded-md bg-erreur-fond px-3 py-2 text-sm text-erreur">{erreur}</p>}
           {prepare && (
             <p className="rounded-md bg-marine-clair px-3 py-2 text-sm text-marine">
@@ -72,7 +80,7 @@ export function Contact() {
             </p>
           )}
           <div>
-            <Bouton type="submit" variante="primaire">
+            <Bouton type="submit" variante="primaire" disabled={!CONTACT_CONFIGURE}>
               Préparer l’e-mail
             </Bouton>
           </div>
@@ -80,7 +88,7 @@ export function Contact() {
         <aside className="flex flex-col gap-4 lg:self-start">
           <div className="rounded-lg border border-trait bg-carte p-5">
             <p className="font-serif text-lg font-semibold text-marine">Par e-mail</p>
-            <p className="mt-1 text-sm text-encre-2">{MARQUE.email}</p>
+            <p className="mt-1 text-sm text-encre-2">{CONTACT_CONFIGURE ? MARQUE.email : 'Adresse non encore configurée'}</p>
           </div>
           <div className="rounded-lg border border-or/30 bg-or-clair p-5 text-sm text-encre">
             <p className="font-semibold text-or">Vous réglez une succession ?</p>

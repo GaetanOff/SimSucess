@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { BAREME_2026 } from '../../../engine';
 import { useTitre } from '../../composants/useTitre';
 import { DESCRIPTIONS } from '../descriptions';
-import { MARQUE } from '../../marque';
+import { aCompleter, MARQUE } from '../../marque';
 import { EnTetePage, Prose, Section } from '../composants';
 
 export function MentionsLegales() {
@@ -13,24 +13,36 @@ export function MentionsLegales() {
       <EnTetePage surtitre="Informations légales" titre="Mentions légales" />
       <Section>
         <Prose>
-          <p className="rounded-md border border-avert/30 bg-avert-fond px-4 py-3 text-sm">
-            Les informations entre crochets doivent être complétées par l’éditeur avant toute mise en ligne (loi n° 2004-575 du 21 juin 2004, art. 1-1).
-          </p>
+          {Object.values({ ...editeur, ...MARQUE.hebergeur, email: MARQUE.email }).some(aCompleter) && (
+            <p className="rounded-md border border-avert/30 bg-avert-fond px-4 py-3 text-sm">
+              Les informations entre crochets doivent être complétées par l’éditeur avant toute mise en ligne (loi n° 2004-575 du 21 juin 2004, art. 1-1).
+            </p>
+          )}
           <h2>Éditeur du site</h2>
           <p>
             {editeur.raisonSociale}
             <br />
             {editeur.formeEtCapital}
             <br />
-            {editeur.siege}
+            Siège : {editeur.siege}
+            <br />
+            Téléphone : {editeur.telephone}
+            <br />
+            E-mail : {aCompleter(MARQUE.email) ? '[Adresse de contact — à compléter]' : MARQUE.email}
             <br />
             {editeur.rcs}
             <br />
-            Contact : {MARQUE.email}
+            {editeur.tva}
           </p>
           <p>Directeur de la publication : {editeur.directeurPublication}</p>
           <h2>Hébergement</h2>
-          <p>{MARQUE.hebergeur}</p>
+          <p>
+            {MARQUE.hebergeur.nom}
+            <br />
+            {MARQUE.hebergeur.adresse}
+            <br />
+            Téléphone : {MARQUE.hebergeur.telephone}
+          </p>
           <h2>Propriété intellectuelle</h2>
           <p>
             Les textes, le moteur de calcul et les éléments graphiques du site sont protégés. Les textes de loi cités relèvent du domaine public.

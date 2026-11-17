@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import { BAREME_2026 } from '../../../engine';
 import { useTitre } from '../../composants/useTitre';
 import { DESCRIPTIONS } from '../descriptions';
-import { MARQUE } from '../../marque';
 import { EnTetePage, Section } from '../composants';
 
 const QUESTIONS: { q: string; r: ReactNode }[] = [
@@ -102,7 +101,7 @@ export function Faq() {
         </ul>
         <aside className="rounded-lg border border-trait bg-carte p-5 lg:self-start">
           <p className="font-serif text-lg font-semibold text-marine">Une autre question ?</p>
-          <p className="mt-1 text-sm text-encre-2">L’équipe {MARQUE.nom} vous répond.</p>
+          <p className="mt-1 text-sm text-encre-2">Écrivez-nous depuis la page de contact.</p>
           <Link to="/contact" className="mt-3 inline-block font-medium text-marine underline underline-offset-4">
             Nous contacter →
           </Link>
