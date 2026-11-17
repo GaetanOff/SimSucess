@@ -22,7 +22,7 @@ const QUESTIONS: { q: string; r: ReactNode }[] = [
   },
   {
     q: 'Quel barème est utilisé ?',
-    r: `Le barème ${BAREME_2026.millesime} des droits de succession, des abattements et de la valeur de l’usufruit. Ces valeurs sont centralisées dans un seul fichier et doivent être vérifiées au regard des textes en vigueur à la date du décès.`,
+    r: `Le barème ${BAREME_2026.millesime} des droits de succession, des abattements et de la valeur de l’usufruit. Ces valeurs ont été vérifiées au regard des textes et de la doctrine administrative en vigueur ; elles sont inchangées par les lois de finances pour 2025 et 2026. Pour un décès survenu une autre année, le simulateur affiche un avertissement.`,
   },
   {
     q: 'Le conjoint doit-il choisir l’usufruit ou le quart en pleine propriété ?',

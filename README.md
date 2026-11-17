@@ -48,7 +48,7 @@ src/ui/
   simulateur/                formulaire en 5 étapes et résultats (composant contrôlé)
   composants/                éléments d'interface partagés
 src/engine/                  moteur pur, sans React
-  config/bareme-2026.ts      tous les barèmes, abattements, taux et quotités (// À VÉRIFIER)
+  config/bareme-2026.ts      tous les barèmes, abattements, taux et quotités (vérifiés le 17/11/2026)
   simuler.ts                 orchestrateur : saisie → Resultat
   validation.ts              contrôles de saisie (erreurs bloquantes / avertissements)
   perimetre.ts               cas « non géré »
