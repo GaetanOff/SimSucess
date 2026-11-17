@@ -60,6 +60,11 @@ describe('Validation des saisies', () => {
     expect(codes(res)).toContain('legs_fractions_total');
   });
 
+  it('avertit si l’année du décès diffère du millésime du barème', () => {
+    expect(simuler(situation((s) => (s.dateDeces = '2025-06-30'))).alertes.some((a) => a.code === 'millesime_bareme')).toBe(true);
+    expect(simuler(situation()).alertes.some((a) => a.code === 'millesime_bareme')).toBe(false);
+  });
+
   it('avertit si le conjoint marié a moins de 18 ans (C. civ. art. 144)', () => {
     const res = simuler(situation((s) => conjoint(s, 'marie', 17)));
     expect(res.alertes.some((a) => a.code === 'age_conjoint_mariage')).toBe(true);

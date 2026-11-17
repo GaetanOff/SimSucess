@@ -93,6 +93,7 @@ sont arrondis à l’euro à la fin.
 - Renonciation d’un héritier et représentation du renonçant (art. 754) : non gérées ; seul le prédécès ouvre la représentation.
 
 **Fiscal**
+- Un seul barème (2026) : un avertissement s’affiche si l’année du décès est différente.
 - Le rappel des donations utilise le barème et les abattements actuels (pas ceux en vigueur au jour de chaque donation) ; chaque donation est réputée avoir utilisé l’abattement de sa catégorie (art. 779, 790 B ou 790 D), sans entamer celui de l’art. 788 IV, propre aux successions.
 - Les dons exonérés (dons familiaux de sommes d’argent, art. 790 G ; dons pour un logement, art. 790 A bis) se déclarent comme « part exonérée » d’une donation : ils ne sont pas rappelés.
 - Non appliqués : exonérations particulières (victimes de guerre, etc.), régimes spéciaux (Dutreil, bois et forêts, monuments historiques…). La réduction pour charges de famille (art. 780) est abrogée pour les successions ouvertes depuis le 1er janvier 2017.

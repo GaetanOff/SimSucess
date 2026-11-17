@@ -22,6 +22,13 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
 
   // ── Défunt ──
   if (!estDateIsoValide(input.dateDeces)) erreur('defunt', 'date_deces', 'La date du décès est invalide.');
+  else if (Number(input.dateDeces.slice(0, 4)) !== bareme.millesime) {
+    avertissement(
+      'defunt',
+      'millesime_bareme',
+      `Le barème ${bareme.millesime} est appliqué à un décès survenu en ${input.dateDeces.slice(0, 4)} : vérifier les barèmes, abattements et règles en vigueur à la date du décès.`,
+    );
+  }
   if (!estAgeValide(defunt.age)) erreur('defunt', 'age_defunt', `L’âge du défunt doit être un nombre entier entre 0 et ${AGE_MAX} ans.`);
   if (defunt.donationDernierVivant && !marie) {
     erreur('defunt', 'ddv_sans_conjoint', 'Une donation au dernier vivant suppose un conjoint marié survivant.');
