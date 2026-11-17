@@ -20,4 +20,5 @@ export const PAGES_PUBLIQUES: PagePublique[] = [
   { chemin: '/mentions-legales', titre: 'Mentions légales', description: DESCRIPTIONS.mentionsLegales },
   { chemin: '/confidentialite', titre: 'Confidentialité', description: DESCRIPTIONS.confidentialite },
   { chemin: '/avertissement', titre: 'Avertissement', description: DESCRIPTIONS.avertissement },
+  { chemin: '/conditions-utilisation', titre: 'Conditions d’utilisation', description: DESCRIPTIONS.conditions },
 ];

@@ -181,3 +181,53 @@ export function Avertissement() {
     </>
   );
 }
+
+export function ConditionsUtilisation() {
+  useTitre('Conditions d’utilisation', DESCRIPTIONS.conditions);
+  return (
+    <>
+      <EnTetePage surtitre="Informations légales" titre="Conditions générales d’utilisation" />
+      <Section>
+        <Prose>
+          <h2>Objet</h2>
+          <p>
+            Les présentes conditions encadrent l’utilisation du site {MARQUE.nom} et de son simulateur de succession. Utiliser le site, et en particulier créer un
+            espace client, vaut acceptation de ces conditions.
+          </p>
+          <h2>Service proposé</h2>
+          <p>
+            {MARQUE.nom} propose une estimation indicative de la dévolution d’une succession et des droits de succession, selon les règles générales du droit
+            français et les barèmes du millésime {BAREME_2026.millesime}. Le service ne constitue ni une consultation juridique, ni un conseil fiscal, ni un acte
+            notarié ; ses limites sont détaillées dans l’<Link to="/avertissement">avertissement</Link>.
+          </p>
+          <h2>Accès et espace client</h2>
+          <ul>
+            <li>Le site est accessible gratuitement, sans garantie de disponibilité permanente.</li>
+            <li>
+              L’espace client est enregistré dans le navigateur de l’utilisateur : celui-ci est seul responsable de la confidentialité de son appareil, de son mot
+              de passe et de la sauvegarde de ses dossiers (export).
+            </li>
+            <li>La suppression des données du navigateur entraîne la perte définitive des dossiers non exportés.</li>
+          </ul>
+          <h2>Responsabilité</h2>
+          <p>
+            Les résultats dépendent des informations saisies et des simplifications retenues. L’éditeur ne saurait être tenu responsable d’une décision prise sur
+            la seule base d’une simulation, ni d’une perte de données stockées dans le navigateur. Pour toute situation réelle, consultez un notaire.
+          </p>
+          <h2>Propriété intellectuelle</h2>
+          <p>
+            Les textes, le moteur de calcul et les éléments graphiques du site sont protégés. Toute reproduction non autorisée est interdite. Les textes de loi
+            cités relèvent du domaine public.
+          </p>
+          <h2>Données personnelles</h2>
+          <p>
+            Voir la <Link to="/confidentialite">politique de confidentialité</Link>.
+          </p>
+          <h2>Droit applicable</h2>
+          <p>Les présentes conditions sont régies par le droit français.</p>
+          <p className="text-sm text-encre-3">Dernière mise à jour : {MARQUE.miseAJourMentions}.</p>
+        </Prose>
+      </Section>
+    </>
+  );
+}

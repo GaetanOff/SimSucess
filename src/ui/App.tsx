@@ -25,6 +25,7 @@ const GuideArticle = differe(() => import('./site/pages/Guide'), 'GuideArticle')
 const MentionsLegales = differe(() => import('./site/pages/Legal'), 'MentionsLegales');
 const Confidentialite = differe(() => import('./site/pages/Legal'), 'Confidentialite');
 const Avertissement = differe(() => import('./site/pages/Legal'), 'Avertissement');
+const ConditionsUtilisation = differe(() => import('./site/pages/Legal'), 'ConditionsUtilisation');
 
 const chargement = <p className="mx-auto max-w-6xl px-4 py-10 text-encre-3">Chargement…</p>;
 
@@ -56,6 +57,7 @@ export function App({ services, emplacement }: { services: Services; emplacement
             <Route path="mentions-legales" element={<MentionsLegales />} />
             <Route path="confidentialite" element={<Confidentialite />} />
             <Route path="avertissement" element={<Avertissement />} />
+            <Route path="conditions-utilisation" element={<ConditionsUtilisation />} />
             <Route path="espace/connexion" element={<Connexion />} />
             <Route path="espace/inscription" element={<Inscription />} />
             <Route path="*" element={<Introuvable />} />

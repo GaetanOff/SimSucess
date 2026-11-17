@@ -187,7 +187,11 @@ export function Inscription() {
           onChange={setAccepte}
           label={
             <>
-              J’ai compris que les résultats sont indicatifs et ne remplacent pas l’avis d’un notaire (
+              J’accepte les{' '}
+              <Link to="/conditions-utilisation" className="text-marine underline" target="_blank">
+                conditions d’utilisation
+              </Link>{' '}
+              et j’ai compris que les résultats sont indicatifs et ne remplacent pas l’avis d’un notaire (
               <Link to="/avertissement" className="text-marine underline" target="_blank">
                 avertissement
               </Link>

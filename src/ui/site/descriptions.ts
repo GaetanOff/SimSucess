@@ -9,5 +9,6 @@ export const DESCRIPTIONS = {
   contact: 'Contacter l’équipe du simulateur de succession.',
   mentionsLegales: `Mentions légales du site ${MARQUE.nom}.`,
   confidentialite: `Politique de confidentialité de ${MARQUE.nom} : données traitées, stockage dans le navigateur, droits des personnes.`,
+  conditions: `Conditions générales d’utilisation du site ${MARQUE.nom} et de son simulateur de succession.`,
   avertissement: 'Portée et limites du simulateur : une estimation indicative qui ne remplace pas l’avis d’un notaire.',
 } as const;

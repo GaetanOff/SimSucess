@@ -128,6 +128,7 @@ export function LayoutSite() {
               ['/mentions-legales', 'Mentions légales'],
               ['/confidentialite', 'Confidentialité'],
               ['/avertissement', 'Avertissement'],
+              ['/conditions-utilisation', 'Conditions d’utilisation'],
             ]}
           />
         </div>

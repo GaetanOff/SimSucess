@@ -23,7 +23,7 @@ L’intégration continue (`.github/workflows/ci.yml`) exécute le typage, le li
 | Zone | Routes |
 |---|---|
 | Vitrine | `/`, `/fonctionnalites`, `/guide`, `/guide/:fiche`, `/faq`, `/contact` |
-| Légal | `/mentions-legales`, `/confidentialite`, `/avertissement` |
+| Légal | `/mentions-legales`, `/confidentialite`, `/avertissement`, `/conditions-utilisation` |
 | Accès | `/espace/connexion`, `/espace/inscription` (+ compte de démonstration) |
 | Espace client (protégé) | `/espace` (dossiers), `/espace/dossiers/:id` (simulateur), `/espace/comparer?a=…&b=…`, `/espace/profil` |
 
