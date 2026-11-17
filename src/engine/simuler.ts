@@ -172,6 +172,19 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       };
     }
   }
+  const enfantsIds = new Set(famille.enfants.map((e) => e.id));
+  for (const d of input.donations) {
+    if (d.nature === 'avancement_de_part' && membresDesc.has(d.beneficiaireId) && !enfantsIds.has(d.beneficiaireId)) {
+      const nom = annuaire.get(d.beneficiaireId)?.personne.nom ?? '?';
+      alertes.push({
+        niveau: 'info',
+        code: 'rapport_representant',
+        message: `La donation reçue par ${nom}, qui vient par représentation, est traitée comme rapportable. Si elle a été consentie du vivant de son auteur (${nom} n’était alors pas héritier présomptif), elle est dispensée de rapport sauf volonté expresse du donateur (C. civ. art. 846) : choisir alors « hors part ».`,
+        articles: ['C. civ. art. 846'],
+        etape: 'patrimoine',
+      });
+    }
+  }
   if (input.donations.some((d) => d.nature === 'avancement_de_part' && !membresDesc.has(d.beneficiaireId) && annuaire.get(d.beneficiaireId)?.role !== 'conjoint')) {
     alertes.push({
       niveau: 'info',

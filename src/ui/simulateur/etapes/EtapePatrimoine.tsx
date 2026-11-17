@@ -2,6 +2,14 @@ import { construireAnnuaire, formatEuros, nouvelId, type NatureDonation, type Re
 import type { Maj } from '../etat';
 import { Bouton, Carte, Case, ChampDate, ChampMontant, ChampPourcent, Choix, Grille, Vide } from '../../composants/ui';
 
+/**
+ * Nature proposée par défaut : un enfant du défunt doit le rapport (C. civ. art. 843) ; un petit-enfant, qui
+ * n'était pas héritier présomptif lors de la donation, en est dispensé sauf volonté expresse (art. 846).
+ */
+function natureParDefaut(role: string | undefined): NatureDonation {
+  return role === 'enfant' ? 'avancement_de_part' : 'hors_part';
+}
+
 const NATURES: { valeur: NatureDonation; libelle: string }[] = [
   { valeur: 'avancement_de_part', libelle: 'En avancement de part (rapportable)' },
   { valeur: 'hors_part', libelle: 'Hors part (préciputaire)' },
@@ -104,7 +112,7 @@ export function EtapePatrimoine({ input, maj, resultat }: { input: SimulationInp
                   montant: 0,
                   montantExonere: 0,
                   date: `${Number(s.dateDeces.slice(0, 4)) - 5}${s.dateDeces.slice(4)}`,
-                  nature: 'avancement_de_part',
+                  nature: natureParDefaut(beneficiaires[0]!.role),
                 }),
               )
             }
@@ -128,7 +136,12 @@ export function EtapePatrimoine({ input, maj, resultat }: { input: SimulationInp
                     valeur: f.personne.id,
                     libelle: `${f.personne.nom} — ${f.libelleLien}${f.vivant ? '' : ' (prédécédé)'}`,
                   }))}
-                  onChange={(v) => maj((s) => (s.donations[i]!.beneficiaireId = v))}
+                  onChange={(v) =>
+                    maj((s) => {
+                      s.donations[i]!.beneficiaireId = v;
+                      s.donations[i]!.nature = natureParDefaut(annuaire.get(v)?.role);
+                    })
+                  }
                 />
                 <ChampMontant label="Montant" valeur={d.montant} onChange={(v) => maj((s) => (s.donations[i]!.montant = v))} />
                 <ChampMontant

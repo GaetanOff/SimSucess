@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { simuler } from '../simuler';
-import { conjoint, donation, e, enfant, legs, ligne, situation } from './fabrique';
+import { conjoint, descendant, donation, e, enfant, legs, ligne, situation } from './fabrique';
 
 describe('Liquidation du régime matrimonial', () => {
   it('communauté : dettes communes partagées par moitié, frais funéraires réels au civil, forfait au fiscal', () => {
@@ -209,6 +209,17 @@ describe('Rapport civil — C. civ. art. 843 et s.', () => {
     expect(ligne(res, 'A').valeurRecue).toBe(0);
     expect(ligne(res, 'B').valeurRecue).toBe(e(100_000));
     expect(res.alertes.some((a) => a.code === 'rapport_excedentaire')).toBe(true);
+  });
+
+  it('donation « en avancement de part » à un petit-enfant représentant : art. 846 signalé', () => {
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A'), enfant('B', { vivant: false, descendants: [descendant('PE1'), descendant('PE2')] })];
+        s.patrimoine.biensPropres = 400_000;
+        s.donations = [donation('PE1', 100_000, '2020-01-01')];
+      }),
+    );
+    expect(res.alertes.some((a) => a.code === 'rapport_representant')).toBe(true);
   });
 
   it('avec usufruit du conjoint, le rapport s’applique à la nue-propriété des enfants', () => {
