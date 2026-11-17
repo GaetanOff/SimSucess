@@ -16,6 +16,8 @@ npm run lint       # analyse statique (oxlint)
 npm run build      # vérification TypeScript + build de production
 ```
 
+L’intégration continue (`.github/workflows/ci.yml`) exécute le typage, le lint, les tests et le build à chaque push sur `main` et sur chaque pull request.
+
 ## Plan du site
 
 | Zone | Routes |
