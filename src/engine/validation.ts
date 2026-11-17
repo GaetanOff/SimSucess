@@ -38,8 +38,8 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
   if (conjoint && !estAgeValide(conjoint.age)) {
     erreur('famille', 'age_conjoint', `L’âge du conjoint / partenaire doit être un nombre entier entre 0 et ${AGE_MAX} ans.`);
   }
-  if (marie && conjoint && conjoint.age < 16) {
-    avertissement('famille', 'age_conjoint_mariage', 'Âge du conjoint marié inférieur à l’âge légal du mariage : vérifier la saisie.');
+  if (marie && conjoint && conjoint.age < 18) {
+    avertissement('famille', 'age_conjoint_mariage', 'Âge du conjoint marié inférieur à l’âge légal du mariage (18 ans, C. civ. art. 144) : vérifier la saisie.');
   }
   const verifierPredecedes = (liste: readonly Descendant[], etiquette: string) => {
     for (const d of liste) {

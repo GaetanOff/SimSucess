@@ -60,6 +60,12 @@ describe('Validation des saisies', () => {
     expect(codes(res)).toContain('legs_fractions_total');
   });
 
+  it('avertit si le conjoint marié a moins de 18 ans (C. civ. art. 144)', () => {
+    const res = simuler(situation((s) => conjoint(s, 'marie', 17)));
+    expect(res.alertes.some((a) => a.code === 'age_conjoint_mariage')).toBe(true);
+    expect(simuler(situation((s) => conjoint(s, 'marie', 18))).alertes.some((a) => a.code === 'age_conjoint_mariage')).toBe(false);
+  });
+
   it('signale un enfant prédécédé sans postérité sans bloquer', () => {
     const res = simuler(
       situation((s) => {
