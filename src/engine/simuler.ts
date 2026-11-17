@@ -222,6 +222,22 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     });
   }
 
+  // Art. 738-2 : droit de retour des père et mère sur les biens donnés, lorsqu'ils reçoivent moins que leur quart.
+  if (souchesDesc.length === 0) {
+    const quartLegal = appliquerFraction(actifNet, Fraction.of(1, 4));
+    const parentsLeses = [famille.pere, famille.mere].filter((p) => p.vivant && (valeurs.get(p.id)?.pp ?? 0) < quartLegal - 1);
+    if (parentsLeses.length > 0) {
+      alertes.push({
+        niveau: 'info',
+        code: 'droit_retour_parents',
+        message:
+          'Les père et mère reçoivent moins que leur quart : ils peuvent exercer un droit de retour, à concurrence d’un quart chacun, sur les biens qu’ils avaient donnés au défunt et qui se retrouvent dans la succession (C. civ. art. 738-2). Il n’est pas calculé.',
+        articles: ['C. civ. art. 738-2'],
+        etape: 'famille',
+      });
+    }
+  }
+
   if (dev.nombreSouchesFratrie === 1 && [...dev.representation.values()].some((p) => p.parRepresentation)) {
     alertes.push({
       niveau: 'info',

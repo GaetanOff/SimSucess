@@ -68,6 +68,16 @@ export function devoluer(params: {
 
   const conjoint = famille.conjoint;
   const conjointHeritier = conjoint?.statut === 'marie' ? conjoint : null;
+  if (conjointHeritier) {
+    alertes.push({
+      niveau: 'info',
+      code: 'droits_logement_conjoint',
+      message:
+        'Le conjoint dispose d’un droit temporaire et gratuit au logement pendant un an (C. civ. art. 763) et peut demander, dans l’année, un droit viager d’habitation et d’usage sur le logement et son mobilier, dont la valeur s’impute sur ses droits (art. 764 et 765). Ces droits ne sont pas calculés.',
+      articles: ['C. civ. art. 763', 'C. civ. art. 764', 'C. civ. art. 765'],
+      etape: 'options',
+    });
+  }
   if (conjoint && !conjointHeritier) {
     alertes.push({
       niveau: 'info',
@@ -155,14 +165,6 @@ export function devoluer(params: {
         articles.push('C. civ. art. 1094');
         quotes.set(conjointHeritier.id, quotePP(Fraction.UN));
         lignes.push({ texte: 'Pas de descendant et donation au dernier vivant : le conjoint recueille la totalité en pleine propriété.' });
-        if (parents.length > 0) {
-          alertes.push({
-            niveau: 'info',
-            code: 'droit_retour_parents',
-            message: 'Les père et mère conservent un droit de retour légal sur les biens qu’ils avaient donnés au défunt (C. civ. art. 738-2). Il n’est pas calculé.',
-            articles: ['C. civ. art. 738-2'],
-          });
-        }
       } else if (parents.length > 0) {
         // Art. 757-1 : conjoint en concours avec les père et mère.
         ordre = 'conjoint_et_parents';
@@ -191,11 +193,13 @@ export function devoluer(params: {
           articles: ['C. civ. art. 757-3'],
         });
       }
-      if (parents.length === 0 && famille.grandsParents.length > 0) {
+      // Art. 758 : créance d'aliments des autres ascendants lorsque le conjoint recueille la totalité ou les 3/4.
+      if ((donationDernierVivant || parents.length <= 1) && famille.grandsParents.length > 0) {
         alertes.push({
           niveau: 'info',
           code: 'creance_aliments_ascendants',
-          message: 'Les ascendants autres que les père et mère, dans le besoin, disposent d’une créance d’aliments contre la succession (C. civ. art. 758). Elle n’est pas calculée.',
+          message:
+            'Le conjoint recueillant la totalité ou les trois quarts des biens, les ascendants autres que les père et mère, s’ils sont dans le besoin, disposent d’une créance d’aliments contre la succession (C. civ. art. 758). Elle n’est pas calculée.',
           articles: ['C. civ. art. 758'],
         });
       }
