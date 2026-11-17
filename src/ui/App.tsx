@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ComponentType } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
+import { BrowserRouter, Route, Routes, StaticRouter } from 'react-router';
 import { Connexion, Inscription, RouteProtegee } from './espace/Acces';
 import { FournisseurSession, type Services } from './espace/session';
 import { LayoutSite, RemonterEnHaut } from './site/LayoutSite';
@@ -34,10 +34,15 @@ const chargement = <p className="mx-auto max-w-6xl px-4 py-10 text-encre-3">Char
  *  - accès à l'espace (/espace/connexion, /espace/inscription) ;
  *  - espace client protégé (/espace, /espace/dossiers/:id, /espace/comparer, /espace/profil).
  */
-export function App({ services }: { services: Services }) {
+/** Routage navigateur, ou routage statique pour la pré-génération HTML d'une page (`emplacement`). */
+function Routeur({ emplacement, children }: { emplacement: string | undefined; children: ReactNode }) {
+  return emplacement === undefined ? <BrowserRouter>{children}</BrowserRouter> : <StaticRouter location={emplacement}>{children}</StaticRouter>;
+}
+
+export function App({ services, emplacement }: { services: Services; emplacement?: string }) {
   return (
     <FournisseurSession services={services}>
-      <BrowserRouter>
+      <Routeur emplacement={emplacement}>
         <RemonterEnHaut />
         <Suspense fallback={chargement}>
         <Routes>
@@ -70,7 +75,7 @@ export function App({ services }: { services: Services }) {
           </Route>
         </Routes>
         </Suspense>
-      </BrowserRouter>
+      </Routeur>
     </FournisseurSession>
   );
 }

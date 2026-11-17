@@ -13,7 +13,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm test           # tests Vitest
 npm run lint       # analyse statique (oxlint)
-npm run build      # vérification TypeScript + build de production
+npm run build      # vérification TypeScript, build de production et pré-génération des pages publiques
 ```
 
 L’intégration continue (`.github/workflows/ci.yml`) exécute le typage, le lint, les tests et le build à chaque push sur `main` et sur chaque pull request.
@@ -27,8 +27,11 @@ L’intégration continue (`.github/workflows/ci.yml`) exécute le typage, le li
 | Accès | `/espace/connexion`, `/espace/inscription` (+ compte de démonstration) |
 | Espace client (protégé) | `/espace` (dossiers), `/espace/dossiers/:id` (simulateur), `/espace/comparer?a=…&b=…`, `/espace/profil` |
 
-Routage côté navigateur (react-router) : en production, l’hébergeur doit renvoyer `index.html`
-pour toute route inconnue (règle de réécriture « SPA fallback »).
+Les pages publiques (vitrine, guide, pages légales) sont pré-générées en HTML au build
+(`scripts/prerendre.mjs`) puis hydratées dans le navigateur ; `SITE_URL=https://… npm run build` génère
+aussi `sitemap.xml`. Les autres routes (espace client) sont rendues côté navigateur : l’hébergeur doit
+renvoyer `app.html` pour toute route sans fichier (règle « SPA fallback », fournie pour Netlify dans
+`public/_redirects`).
 
 ## Architecture
 
