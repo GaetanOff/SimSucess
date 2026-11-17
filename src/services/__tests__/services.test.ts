@@ -4,9 +4,41 @@ import { EXEMPLES } from '../../ui/simulateur/exemples';
 import { creerServiceAuthLocal, ErreurAuth } from '../auth';
 import { creerDepotLocal } from '../dossiers';
 import { ErreurFormat, exporterDossier, importerDossier, nomFichierExport, normaliserSituation } from '../format';
-import { stockageMemoire } from '../stockage';
+import { ErreurStockage, stockageMemoire, stockageNavigateur } from '../stockage';
 
 const auth = (stockage = stockageMemoire()) => creerServiceAuthLocal(stockage, { iterations: 1_000 });
+
+describe('Stockage navigateur', () => {
+  const faux = (setItem: (k: string, v: string) => void) => {
+    const donnees = new Map<string, string>([['k', 'ancienne']]);
+    return {
+      donnees,
+      ls: { getItem: (k: string) => donnees.get(k) ?? null, setItem, removeItem: (k: string) => void donnees.delete(k) } as unknown as Storage,
+    };
+  };
+
+  it('quota dépassé : l’échec est remonté au lieu d’être masqué', () => {
+    const { ls } = faux(() => {
+      throw new DOMException('quota', 'QuotaExceededError');
+    });
+    const s = stockageNavigateur(ls);
+    expect(() => s.ecrire('k', 'nouvelle')).toThrow(ErreurStockage);
+    expect(s.lire('k')).toBe('ancienne');
+  });
+
+  it('écrit et relit normalement', () => {
+    const { ls, donnees } = faux((k, v) => void donnees.set(k, v));
+    const s = stockageNavigateur(ls);
+    s.ecrire('k', 'nouvelle');
+    expect(s.lire('k')).toBe('nouvelle');
+  });
+
+  it('sans localStorage utilisable : mémoire volatile', () => {
+    const s = stockageNavigateur(null);
+    s.ecrire('k', 'v');
+    expect(s.lire('k')).toBe('v');
+  });
+});
 
 describe('Authentification locale', () => {
   it('inscrit, ouvre la session et ne stocke pas le mot de passe en clair', async () => {

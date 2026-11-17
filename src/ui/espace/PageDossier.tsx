@@ -7,6 +7,7 @@ import { telecharger } from '../composants/fichiers';
 import { useTitre } from '../composants/useTitre';
 import { Bouton, Carte } from '../composants/ui';
 import { Simulateur } from '../simulateur/Simulateur';
+import { messageErreur } from '../composants/erreurs';
 import { formatDateHeure } from './resume';
 import { useSession, useUtilisateur } from './session';
 
@@ -50,6 +51,7 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
   const [situation, setSituation] = useState<SimulationInput>(initial.situation);
   const [nom, setNom] = useState(initial.nom);
   const [etat, setEtat] = useState<EtatEnregistrement>('enregistre');
+  const [detailErreur, setDetailErreur] = useState('');
   const [modifieLe, setModifieLe] = useState(initial.modifieLe);
 
   // Dernier état enregistré et état courant, pour n'écrire que les vraies modifications
@@ -68,7 +70,8 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
       enregistre.current = empreinte;
       setModifieLe(d.modifieLe);
       setEtat('enregistre');
-    } catch {
+    } catch (err) {
+      setDetailErreur(messageErreur(err, ''));
       setEtat('erreur');
     }
   });
@@ -93,7 +96,7 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
     enregistre: `Enregistré · ${formatDateHeure(modifieLe)}`,
     modifie: 'Modifications en attente…',
     enregistrement: 'Enregistrement…',
-    erreur: 'Échec de l’enregistrement',
+    erreur: `Échec de l’enregistrement${detailErreur ? ` — ${detailErreur}` : ''}`,
   };
 
   return (

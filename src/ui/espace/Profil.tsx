@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { ErreurAuth, LONGUEUR_MIN_MOT_DE_PASSE } from '../../services/auth';
+import { messageErreur } from '../composants/erreurs';
 import { Modale } from '../composants/Modale';
 import { useTitre } from '../composants/useTitre';
 import { Bouton, Carte, Champ, ChampTexte, Grille } from '../composants/ui';
@@ -18,7 +19,6 @@ function MessageRetour({ retour }: { retour: Retour }) {
   );
 }
 
-const messageErreur = (e: unknown) => (e instanceof ErreurAuth ? e.message : 'Opération impossible.');
 
 function ChampMotDePasse({ label, valeur, onChange, autoComplete }: { label: string; valeur: string; onChange: (v: string) => void; autoComplete: string }) {
   const id = `mdp-${label.replace(/\W+/g, '-')}`;
@@ -82,6 +82,7 @@ export function Profil() {
   const supprimer = async () => {
     try {
       await services.auth.supprimerCompte(utilisateur.id, utilisateur.demo ? null : mdpSuppression);
+      // Le compte est supprimé (mot de passe vérifié) : ses dossiers le sont ensuite, même en cas d'échec partiel.
       await services.dossiers.supprimerTout(utilisateur.id);
       oublierUtilisateur();
       naviguer('/', { replace: true });

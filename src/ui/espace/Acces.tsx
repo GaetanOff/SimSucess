@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { ErreurAuth, LONGUEUR_MIN_MOT_DE_PASSE } from '../../services/auth';
+import { LONGUEUR_MIN_MOT_DE_PASSE } from '../../services/auth';
+import { messageErreur } from '../composants/erreurs';
 import { Logo } from '../composants/Logo';
 import { useTitre } from '../composants/useTitre';
 import { Bouton, Case, Champ } from '../composants/ui';
@@ -85,7 +86,7 @@ export function Connexion() {
       await connecter(email, motDePasse);
       naviguer(retour, { replace: true });
     } catch (err) {
-      setErreur(err instanceof ErreurAuth ? err.message : 'Connexion impossible.');
+      setErreur(messageErreur(err, 'Connexion impossible.'));
     } finally {
       setEnCours(false);
     }
@@ -150,7 +151,7 @@ export function Inscription() {
       await inscrire(nom, email, motDePasse);
       naviguer(retour, { replace: true });
     } catch (err) {
-      setErreur(err instanceof ErreurAuth ? err.message : 'Création du compte impossible.');
+      setErreur(messageErreur(err, 'Création du compte impossible.'));
     } finally {
       setEnCours(false);
     }
