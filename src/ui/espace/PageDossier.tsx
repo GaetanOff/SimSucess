@@ -17,12 +17,13 @@ export function PageDossier() {
   const { id } = useParams();
   const utilisateur = useUtilisateur();
   const { services } = useSession();
-  const [dossier, setDossier] = useState<Dossier | null | undefined>(undefined);
+  // Dossier chargé pour un identifiant donné : tant que l'identifiant courant diffère, on est en chargement.
+  const [charge, setCharge] = useState<{ id: string | undefined; dossier: Dossier | null } | null>(null);
+  const dossier = charge && charge.id === id ? charge.dossier : undefined;
 
   useEffect(() => {
     let actif = true;
-    setDossier(undefined);
-    services.dossiers.obtenir(utilisateur.id, id ?? '').then((d) => actif && setDossier(d));
+    services.dossiers.obtenir(utilisateur.id, id ?? '').then((d) => actif && setCharge({ id, dossier: d }));
     return () => {
       actif = false;
     };
@@ -60,7 +61,9 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
   // Date de la version enregistrée sur laquelle s'appuient les modifications (contrôle de concurrence).
   const versionLue = useRef(initial.modifieLe);
   const courant = useRef({ nom, situation });
-  courant.current = { nom, situation };
+  useEffect(() => {
+    courant.current = { nom, situation };
+  });
 
   const conflit = useRef(false);
   const enregistrer = useRef(async (forcer = false) => {
@@ -105,6 +108,8 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
     window.addEventListener('beforeunload', avantFermeture);
     return () => {
       window.removeEventListener('beforeunload', avantFermeture);
+      // Lecture voulue de la dernière version au démontage : enregistre ce qui reste en attente.
+      // oxlint-disable-next-line react-hooks/exhaustive-deps
       void enregistrer.current();
     };
   }, []);

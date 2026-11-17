@@ -61,7 +61,7 @@ export function creerDepotLocal(
 
   return {
     async lister(p) {
-      return charger(p).sort(parDateDecroissante);
+      return charger(p).toSorted(parDateDecroissante);
     },
     async obtenir(p, id) {
       return charger(p).find((d) => d.id === id) ?? null;

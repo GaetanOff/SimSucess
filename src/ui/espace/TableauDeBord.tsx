@@ -27,8 +27,12 @@ export function TableauDeBord() {
 
   const recharger = useCallback(async () => setDossiers(await services.dossiers.lister(utilisateur.id)), [services, utilisateur.id]);
   useEffect(() => {
-    void recharger();
-  }, [recharger]);
+    let actif = true;
+    services.dossiers.lister(utilisateur.id).then((d) => actif && setDossiers(d));
+    return () => {
+      actif = false;
+    };
+  }, [services, utilisateur.id]);
 
   const resumes = useMemo(() => new Map((dossiers ?? []).map((d) => [d.id, resumer(d.situation)])), [dossiers]);
 
@@ -197,7 +201,8 @@ export function TableauDeBord() {
         </ul>
       )}
 
-      <ModaleNouveau ouverte={modal?.type === 'nouveau'} onFermer={() => setModal(null)} onCreer={creer} />
+      {/* Remontée à chaque ouverture : le formulaire repart vide sans effet de réinitialisation. */}
+      <ModaleNouveau key={modal?.type === 'nouveau' ? 'ouverte' : 'fermee'} ouverte={modal?.type === 'nouveau'} onFermer={() => setModal(null)} onCreer={creer} />
       {modal?.type === 'renommer' && (
         <ModaleRenommer
           dossier={modal.dossier}
@@ -248,12 +253,6 @@ export function TableauDeBord() {
 function ModaleNouveau({ ouverte, onFermer, onCreer }: { ouverte: boolean; onFermer: () => void; onCreer: (nom: string, modele: string) => Promise<void> }) {
   const [nom, setNom] = useState('');
   const [modele, setModele] = useState('vierge');
-  useEffect(() => {
-    if (ouverte) {
-      setNom('');
-      setModele('vierge');
-    }
-  }, [ouverte]);
   const nomParDefaut = modele === 'vierge' ? 'Nouvelle simulation' : (EXEMPLES.find((x) => x.id === modele)?.titre ?? 'Nouvelle simulation');
   return (
     <Modale

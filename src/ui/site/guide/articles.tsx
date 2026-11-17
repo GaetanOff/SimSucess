@@ -33,14 +33,13 @@ function lignesBareme(tarif: readonly Tranche[]): ReactNode[][] {
 }
 
 function TableauUsufruit() {
-  let precedent = -1;
   return (
     <TableauSimple
       entetes={['Âge de l’usufruitier', 'Usufruit', 'Nue-propriété']}
       alignDroite={[1, 2]}
-      lignes={B.usufruit.map((t) => {
+      lignes={B.usufruit.map((t, i) => {
+        const precedent = i > 0 ? (B.usufruit[i - 1]!.ageMaximum ?? -1) : -1;
         const age = t.ageMaximum === null ? `${precedent + 1} ans et plus` : precedent < 0 ? `Moins de ${t.ageMaximum + 1} ans` : `De ${precedent + 1} à ${t.ageMaximum} ans`;
-        precedent = t.ageMaximum ?? precedent;
         return [age, `${t.usufruitPourcent} %`, `${100 - t.usufruitPourcent} %`];
       })}
     />

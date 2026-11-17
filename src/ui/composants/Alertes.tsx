@@ -20,7 +20,7 @@ export function ListeAlertes({ alertes, niveaux = ORDRE }: { alertes: readonly A
       vues.add(cle);
       return true;
     })
-    .sort((a, b) => ORDRE.indexOf(a.niveau) - ORDRE.indexOf(b.niveau));
+    .toSorted((a, b) => ORDRE.indexOf(a.niveau) - ORDRE.indexOf(b.niveau));
   if (filtrees.length === 0) return null;
   return (
     <ul className="flex flex-col gap-2">

@@ -11,9 +11,13 @@ const LIENS = [
   { vers: '/contact', libelle: 'Contact' },
 ];
 
+const ANNEE = new Date().getFullYear();
+
 /** Remonte en haut de page à chaque changement de route (sauf ancre). */
 export function RemonterEnHaut() {
   const { pathname, hash } = useLocation();
+  // `pathname` est une dépendance voulue : l'effet doit se rejouer à chaque changement de page.
+  // oxlint-disable-next-line react/exhaustive-deps
   useEffect(() => {
     if (!hash) window.scrollTo(0, 0);
   }, [pathname, hash]);
@@ -25,9 +29,11 @@ export function LayoutSite() {
   useEffect(() => {
     if (sortieVolontaire) acquitterSortie();
   }, [sortieVolontaire, acquitterSortie]);
-  const [menuOuvert, setMenuOuvert] = useState(false);
   const { pathname } = useLocation();
-  useEffect(() => setMenuOuvert(false), [pathname]);
+  // Le menu mobile se referme de lui-même au changement de page : il n'est ouvert que pour la page où on l'a ouvert.
+  const [menuOuvertSur, setMenuOuvertSur] = useState<string | null>(null);
+  const menuOuvert = menuOuvertSur === pathname;
+  const setMenuOuvert = (f: (o: boolean) => boolean) => setMenuOuvertSur(f(menuOuvert) ? pathname : null);
 
   const classeLien = ({ isActive }: { isActive: boolean }) =>
     `rounded-md px-3 py-2 text-[15px] transition ${isActive ? 'text-marine font-medium' : 'text-encre-2 hover:text-marine'}`;
@@ -129,7 +135,7 @@ export function LayoutSite() {
           <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-4 text-xs text-white/60 sm:px-6">
             <span>{AVERTISSEMENT}</span>
             <span>
-              © {new Date().getFullYear()} {MARQUE.nom}
+              © {ANNEE} {MARQUE.nom}
             </span>
           </div>
         </div>

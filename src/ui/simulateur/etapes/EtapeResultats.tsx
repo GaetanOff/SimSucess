@@ -15,6 +15,9 @@ function Indicateur({ libelle, valeur, note }: { libelle: string; valeur: number
   );
 }
 
+/** Date d'édition figée au chargement du module (pas d'appel impur pendant le rendu). */
+const dateEdition = new Date().toLocaleDateString('fr-FR');
+
 export function EtapeResultats({
   input,
   resultat,
@@ -50,7 +53,7 @@ export function EtapeResultats({
       <div className="hidden print:block">
         <h1 className="font-serif text-2xl font-semibold text-marine">Simulation de succession</h1>
         <p className="text-sm text-encre-2">
-          Décès du {formatDateFr(input.dateDeces)} — édité le {new Date().toLocaleDateString('fr-FR')} — barème {BAREME_2026.millesime}
+          Décès du {formatDateFr(input.dateDeces)} — édité le {dateEdition} — barème {BAREME_2026.millesime}
         </p>
       </div>
 

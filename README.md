@@ -11,7 +11,8 @@ qui cite les articles du Code civil et du CGI.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # tests Vitest du moteur
+npm test           # tests Vitest
+npm run lint       # analyse statique (oxlint)
 npm run build      # vérification TypeScript + build de production
 ```
 
