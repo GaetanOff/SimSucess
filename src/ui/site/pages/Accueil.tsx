@@ -44,7 +44,9 @@ export function Accueil() {
   const [ouvertureDemo, setOuvertureDemo] = useState(false);
 
   const apercu = useMemo(() => simuler(EXEMPLES.find((e) => e.id === 'communaute-quart')!.creer()), []);
-  const maxRecu = Math.max(1, ...apercu.heritiers.map((h) => h.valeurRecue));
+  // Part civile nominale (et non l'assiette fiscale), pour correspondre à la quote-part affichée.
+  const partNominale = (h: (typeof apercu.heritiers)[number]) => h.valeurPleinePropriete + h.valeurUsufruitNominale + h.valeurNueProprieteNominale + h.valeurLegs;
+  const maxRecu = Math.max(1, ...apercu.heritiers.map(partNominale));
 
   const essayer = async () => {
     setOuvertureDemo(true);
@@ -117,9 +119,9 @@ export function Accueil() {
                       <span className="font-medium text-encre">
                         {h.nom} <span className="font-normal text-encre-3">· {h.lien}</span>
                       </span>
-                      <span className="chiffre text-encre">{formatEuros(h.valeurRecue)}</span>
+                      <span className="chiffre text-encre">{formatEuros(partNominale(h))}</span>
                     </div>
-                    <div className="mt-1.5 flex h-2 gap-[2px]" style={{ width: `${(h.valeurRecue / maxRecu) * 100}%` }} aria-hidden>
+                    <div className="mt-1.5 flex h-2 gap-[2px]" style={{ width: `${(partNominale(h) / maxRecu) * 100}%` }} aria-hidden>
                       <div className="h-full bg-serie-net" style={{ flexGrow: h.netPercu }} />
                       {h.droits > 0 && <div className="h-full rounded-r bg-serie-droits" style={{ flexGrow: h.droits, minWidth: 2 }} />}
                     </div>
