@@ -104,6 +104,8 @@ export interface Patrimoine {
   dettesPropres: number;
   dettesCommunes: number;
   fraisFuneraires: number;
+  /** Déduction fiscale forfaitaire des frais funéraires (1 500 €, CGI art. 775), acquise sans justificatif. */
+  deduireForfaitFuneraire: boolean;
 }
 
 export type NatureDonation = 'avancement_de_part' | 'hors_part';
@@ -237,12 +239,17 @@ export interface Liquidation {
   partBiensCommuns: Cents;
   dettesPropres: Cents;
   partDettesCommunes: Cents;
+  /** Frais funéraires réels, charge de la succession au plan civil. */
   fraisFunerairesDeduits: Cents;
+  /** Déduction fiscale forfaitaire des frais funéraires (CGI art. 775), limitée à l'actif. */
+  fraisFunerairesFiscaux: Cents;
   /** Part nette des biens communs / indivis revenant au survivant hors succession. */
   partNetteSurvivant: Cents;
   actifBrut: Cents;
   passif: Cents;
   actifNet: Cents;
+  /** Actif net retenu pour les droits de succession (frais funéraires au forfait fiscal). */
+  actifNetFiscal: Cents;
 }
 
 export interface Reserve {

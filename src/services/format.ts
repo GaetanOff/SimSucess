@@ -108,6 +108,7 @@ export function normaliserSituation(brut: unknown): SimulationInput {
       dettesPropres: nombre(p.dettesPropres, 0),
       dettesCommunes: nombre(p.dettesCommunes, 0),
       fraisFuneraires: nombre(p.fraisFuneraires, 0),
+      deduireForfaitFuneraire: booleen(p.deduireForfaitFuneraire, true),
     },
     donations: liste(
       brut.donations,

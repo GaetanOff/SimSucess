@@ -54,7 +54,7 @@ src/engine/                  moteur pur, sans React
   demembrement.ts            barème de l’usufruit (CGI art. 669)
   fiscalite.ts               profils fiscaux, barèmes progressifs, rappel des 15 ans
   fraction.ts / money.ts     fractions exactes, centimes entiers
-  __tests__/                 Vitest (7 cas imposés + tests unitaires)
+  __tests__/                 Vitest (7 cas imposés, calculés sans forfait funéraire, + tests unitaires)
 ```
 
 Pour brancher un vrai backend : fournir d’autres implémentations de `ServiceAuth` et
@@ -76,7 +76,7 @@ sont arrondis à l’euro à la fin.
 | G | Séparation de biens, PACS, concubinage | Biens indivis à hauteur d’une quote-part saisie (50 % par défaut). |
 | H | Représentation (fiscal) | Les représentants se partagent l’abattement et supportent le rappel des donations du représenté ; les neveux représentants ont le tarif des frères et sœurs. En ligne collatérale, la représentation fiscale suppose plusieurs souches : les descendants d’un frère ou d’une sœur unique sont taxés de leur chef (BOI-ENR-DMTG-10-50-80 § 330). |
 | I | CGI art. 796-0 ter | Case à cocher par frère ou sœur. |
-| J | Frais funéraires | Déduits dans la limite de 1 500 €. |
+| J | Frais funéraires | Montant réel déduit pour le partage civil ; pour les droits, déduction forfaitaire de 1 500 € sans justificatif (CGI art. 775), option cochée par défaut. L’écart est réparti entre les bénéficiaires de la masse à proportion de ce qu’ils y prennent. |
 | K | Base du 1/4 du conjoint | Masse de l’art. 758-5 : biens existants et donations rapportables à des successibles ; le droit ne s’exerce que sur les biens non légués. |
 | L | Art. 669 | Âge en années révolues : 70 ans → usufruit 40 %. |
 
@@ -91,7 +91,6 @@ sont arrondis à l’euro à la fin.
 - Récompenses entre la communauté et les patrimoines propres : non gérées (à intégrer dans la saisie des masses).
 - Collatéraux ordinaires (oncles, cousins…) et déshérence : non gérés.
 - Renonciation d’un héritier et représentation du renonçant (art. 754) : non gérées ; seul le prédécès ouvre la représentation.
-- Les frais funéraires sont plafonnés à 1 500 € aussi dans le calcul civil (une seule masse nette, par simplicité).
 
 **Fiscal**
 - Le rappel des donations utilise le barème et les abattements actuels (pas ceux en vigueur au jour de chaque donation) ; chaque donation est réputée avoir utilisé l’abattement de sa catégorie (art. 779, 790 B ou 790 D), sans entamer celui de l’art. 788 IV, propre aux successions.

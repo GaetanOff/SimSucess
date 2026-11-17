@@ -4,8 +4,13 @@ import type { Descendant, Donation, Enfant, FrereSoeur, Legs, LigneHeritier, Lig
 
 export const DATE_DECES = '2026-09-29';
 
+/**
+ * Situation de test. Hypothèse des cas de référence : pas de déduction forfaitaire des frais funéraires
+ * (les tests qui la vérifient l'activent explicitement).
+ */
 export function situation(modifier: (s: SimulationInput) => void = () => {}): SimulationInput {
   const s = situationVierge(DATE_DECES);
+  s.patrimoine.deduireForfaitFuneraire = false;
   modifier(s);
   return s;
 }

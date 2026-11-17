@@ -71,7 +71,7 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
   for (const id of collecterIds(input)) compter(id);
 
   // ── Patrimoine ──
-  const montants: [keyof typeof patrimoine, string][] = [
+  const montants: [Exclude<keyof typeof patrimoine, 'deduireForfaitFuneraire'>, string][] = [
     ['biensPropres', 'Biens propres'],
     ['biensCommuns', 'Biens communs / indivis'],
     ['dettesPropres', 'Dettes propres'],
@@ -84,8 +84,12 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
   if (!conjoint && (patrimoine.biensCommuns > 0 || patrimoine.dettesCommunes > 0)) {
     erreur('patrimoine', 'communs_sans_conjoint', 'Des biens ou dettes communs / indivis sont saisis alors qu’aucun conjoint, partenaire ou concubin n’est déclaré.');
   }
-  if (patrimoine.fraisFuneraires > bareme.fraisFunerairesForfait) {
-    info('patrimoine', 'frais_funeraires_plafond', `Les frais funéraires ne sont déductibles que dans la limite de ${bareme.fraisFunerairesForfait} € (CGI art. 775).`);
+  if (patrimoine.deduireForfaitFuneraire && estMontantValide(patrimoine.fraisFuneraires) && patrimoine.fraisFuneraires !== bareme.fraisFunerairesForfait) {
+    info(
+      'patrimoine',
+      'frais_funeraires_forfait',
+      `Frais funéraires : leur montant réel est déduit pour le partage civil ; pour les droits de succession, une déduction forfaitaire de ${bareme.fraisFunerairesForfait} € s’applique sans justificatif (CGI art. 775).`,
+    );
   }
 
   // ── Donations ──

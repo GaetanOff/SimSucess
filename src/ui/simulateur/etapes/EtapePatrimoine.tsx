@@ -1,6 +1,6 @@
 import { construireAnnuaire, formatEuros, nouvelId, type NatureDonation, type Resultat, type SimulationInput } from '../../../engine';
 import type { Maj } from '../etat';
-import { Bouton, Carte, ChampDate, ChampMontant, ChampPourcent, Choix, Grille, Vide } from '../../composants/ui';
+import { Bouton, Carte, Case, ChampDate, ChampMontant, ChampPourcent, Choix, Grille, Vide } from '../../composants/ui';
 
 const NATURES: { valeur: NatureDonation; libelle: string }[] = [
   { valeur: 'avancement_de_part', libelle: 'En avancement de part (rapportable)' },
@@ -62,9 +62,15 @@ export function EtapePatrimoine({ input, maj, resultat }: { input: SimulationInp
               label="Frais funéraires"
               valeur={patrimoine.fraisFuneraires}
               onChange={(v) => maj((s) => (s.patrimoine.fraisFuneraires = v))}
-              aide="Déductibles dans la limite de 1 500 € (CGI art. 775)."
+              aide="Montant réel, déduit pour le partage civil."
             />
           </Grille>
+          <Case
+            label="Déduire le forfait fiscal de 1 500 € pour frais funéraires"
+            aide="Pour les droits de succession, les frais funéraires sont déduits pour un forfait de 1 500 €, sans justificatif (CGI art. 775)."
+            coche={patrimoine.deduireForfaitFuneraire}
+            onChange={(v) => maj((s) => (s.patrimoine.deduireForfaitFuneraire = v))}
+          />
 
           {liq && (
             <dl className={`grid grid-cols-2 gap-px overflow-hidden rounded-md border border-trait bg-trait text-sm ${conjoint ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>

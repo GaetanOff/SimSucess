@@ -111,7 +111,7 @@ export const BAREME_2026: Bareme = {
   },
 
   rappelFiscalAnnees: 15, // À VÉRIFIER — CGI art. 784 (rappel des donations de moins de 15 ans)
-  fraisFunerairesForfait: 1_500, // À VÉRIFIER — CGI art. 775 (déduction des frais funéraires plafonnée)
+  fraisFunerairesForfait: 1_500, // À VÉRIFIER — CGI art. 775 (déduction forfaitaire, sans justificatif)
   degreMaxParentFiscal: 4, // À VÉRIFIER — CGI art. 777 tableau III (limite du taux de 55 %)
 
   /**

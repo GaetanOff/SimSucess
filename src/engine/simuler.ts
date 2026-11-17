@@ -233,6 +233,11 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     });
   }
 
+  // Actif fiscal : frais funéraires au forfait de CGI art. 775. L'écart avec l'actif civil est réparti entre les
+  // bénéficiaires de la masse dévolue à proportion de ce qu'ils y prennent (C. civ. art. 870).
+  const masseFiscale = Math.max(0, masseDevolue + (Math.max(0, liq.liquidation.actifNetFiscal) - actifNet));
+  const fiscal = (montant: Cents) => (masseDevolue > 0 && masseFiscale !== masseDevolue ? mulDiv(montant, masseFiscale, masseDevolue) : montant);
+
   // 7. Fiscalité par bénéficiaire
   const beneficiaires = [...annuaire.keys()].filter((id) => dev.quotes.has(id) || legsParBeneficiaire.has(id));
   const heritiers: LigneHeritier[] = [];
@@ -241,9 +246,11 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     const v = valeurs.get(id) ?? { pp: 0, us: 0, np: 0 };
     const quote = dev.quotes.get(id) ?? { pp: Fraction.ZERO, us: Fraction.ZERO, np: Fraction.ZERO };
     const valeurLegs = legsParBeneficiaire.get(id) ?? 0;
-    const valeurUs = tauxUs ? appliquerFraction(v.us, tauxUs) : 0;
-    const valeurNp = tauxNp ? appliquerFraction(v.np, tauxNp) : v.np;
-    const valeurRecue = v.pp + valeurUs + valeurNp + valeurLegs;
+    const vf = { pp: fiscal(v.pp), us: fiscal(v.us), np: fiscal(v.np) };
+    const valeurUs = tauxUs ? appliquerFraction(vf.us, tauxUs) : 0;
+    const valeurNp = tauxNp ? appliquerFraction(vf.np, tauxNp) : vf.np;
+    const valeurRecue = vf.pp + valeurUs + valeurNp + valeurLegs;
+    const ajustementFrais = vf.pp + vf.us + vf.np - (v.pp + v.us + v.np);
 
     const representation = representationFiscale(dev, fiche, id);
     const profil = profilFiscal(fiche, representation, bareme);
@@ -311,10 +318,13 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     });
 
     const lignes: LigneEtape[] = [];
-    if (v.pp) lignes.push({ libelle: 'Pleine propriété', montant: v.pp });
+    if (ajustementFrais) {
+      lignes.push({ libelle: 'Part de l’écart frais réels / forfait fiscal de 1 500 € (CGI art. 775)', montant: ajustementFrais });
+    }
+    if (vf.pp) lignes.push({ libelle: 'Pleine propriété', montant: vf.pp });
     if (valeurLegs) lignes.push({ libelle: 'Legs', montant: valeurLegs });
-    if (v.us && tauxUs) lignes.push({ libelle: `Usufruit : ${formatEuros(v.us)} × ${pourcent(tauxUs)}`, montant: valeurUs });
-    if (v.np && tauxNp) lignes.push({ libelle: `Nue-propriété : ${formatEuros(v.np)} × ${pourcent(tauxNp)}`, montant: valeurNp });
+    if (vf.us && tauxUs) lignes.push({ libelle: `Usufruit : ${formatEuros(vf.us)} × ${pourcent(tauxUs)}`, montant: valeurUs });
+    if (vf.np && tauxNp) lignes.push({ libelle: `Nue-propriété : ${formatEuros(vf.np)} × ${pourcent(tauxNp)}`, montant: valeurNp });
     lignes.push({ libelle: 'Valeur reçue (assiette fiscale)', montant: valeurRecue });
     if (profil.exonere) {
       lignes.push({ texte: `${profil.motifExoneration} : aucun droit dû.` });

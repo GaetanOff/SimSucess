@@ -3,21 +3,40 @@ import { simuler } from '../simuler';
 import { conjoint, donation, e, enfant, legs, ligne, situation } from './fabrique';
 
 describe('Liquidation du régime matrimonial', () => {
-  it('communauté : dettes communes partagées par moitié, frais funéraires plafonnés (CGI art. 775)', () => {
-    /* Actif : 100 000 + 400 000 / 2 = 300 000 ; passif : 10 000 + 40 000 / 2 + 1 500 = 31 500 ; net 268 500. */
+  it('communauté : dettes communes partagées par moitié, frais funéraires réels au civil, forfait au fiscal', () => {
+    /*
+     * Actif : 100 000 + 400 000 / 2 = 300 000 ; passif civil : 10 000 + 40 000 / 2 + 4 000 = 34 000 ; net 266 000.
+     * Actif net fiscal : 300 000 − 30 000 − 1 500 (forfait CGI art. 775) = 268 500.
+     */
     const res = simuler(
       situation((s) => {
         conjoint(s, 'marie', 60);
         s.famille.enfants = [enfant('A')];
-        s.patrimoine = { biensPropres: 100_000, biensCommuns: 400_000, dettesPropres: 10_000, dettesCommunes: 40_000, fraisFuneraires: 4_000 };
+        s.patrimoine = { biensPropres: 100_000, biensCommuns: 400_000, dettesPropres: 10_000, dettesCommunes: 40_000, fraisFuneraires: 4_000, deduireForfaitFuneraire: true };
       }),
     );
     const l = res.liquidation!;
     expect(l.actifBrut).toBe(e(300_000));
-    expect(l.fraisFunerairesDeduits).toBe(e(1_500));
-    expect(l.passif).toBe(e(31_500));
-    expect(l.actifNet).toBe(e(268_500));
+    expect(l.fraisFunerairesDeduits).toBe(e(4_000));
+    expect(l.fraisFunerairesFiscaux).toBe(e(1_500));
+    expect(l.passif).toBe(e(34_000));
+    expect(l.actifNet).toBe(e(266_000));
+    expect(l.actifNetFiscal).toBe(e(268_500));
     expect(l.partNetteSurvivant).toBe(e(180_000));
+  });
+
+  it('frais funéraires non saisis : la déduction forfaitaire de 1 500 € s’applique quand même (CGI art. 775)', () => {
+    /* 1 enfant, 300 000 € : base 300 000 − 1 500 − 100 000 = 198 500 € → 1 380,75 + 182 568 × 20 % = 37 894,35 → 37 894 €. */
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A')];
+        s.patrimoine.biensPropres = 300_000;
+        s.patrimoine.deduireForfaitFuneraire = true;
+      }),
+    );
+    expect(res.liquidation?.actifNet).toBe(e(300_000));
+    expect(ligne(res, 'A').valeurRecue).toBe(e(298_500));
+    expect(ligne(res, 'A').droits).toBe(e(37_894));
   });
 
   it('communauté universelle avec attribution intégrale : rien n’entre dans la succession', () => {
