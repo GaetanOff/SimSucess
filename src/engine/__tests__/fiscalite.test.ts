@@ -189,6 +189,11 @@ describe('Abattements particuliers et exonérations', () => {
     expect(ligne(res, 'N0').abattementLegal).toBe(e(1_594));
   });
 
+  it('la base taxable est arrondie à l’euro le plus proche (CGI art. 1649 undecies)', () => {
+    const c = calculerDroits({ valeurRecue: e(116_000.6), abattement: e(100_000), donationsRappelees: 0, tarif: LD });
+    expect(c.baseTaxable).toBe(e(16_001));
+  });
+
   it('tiers handicapé : 159 325 € sans cumul avec l’abattement de 1 594 € (BOI-ENR-DMTG-10-50-20 § 190)', () => {
     /* Legs de 200 000 € ; (200 000 − 159 325) × 60 % = 24 405 €. */
     const res = simuler(

@@ -265,7 +265,7 @@ export interface DonationsRappelees {
  * chaque donation impute d'abord l'abattement sous lequel elle a été consentie (s'il est commun à la
  * succession, celui-ci est d'autant réduit), puis occupe les tranches les plus basses du barème.
  * Les droits sont donc calculés sur la tranche [base des donations ; base des donations + base de la succession].
- * Les droits sont arrondis à l'euro.
+ * La base taxable et les droits sont arrondis à l'euro le plus proche.
  *
  * `donationsRappelees` seul : donations ayant utilisé le même abattement que la succession.
  */
@@ -288,7 +288,8 @@ export function calculerDroits(params: {
   }
   const abattementConsommeParDonations = abattement - abattementRestant;
   const abattementApplique = Math.min(abattementRestant, valeurRecue);
-  const baseTaxable = Math.max(0, valeurRecue - abattementRestant);
+  // La base d'imposition est arrondie à l'euro le plus proche (CGI art. 1649 undecies ; BOI-ENR-DMTG-10-50-30 § 20).
+  const baseTaxable = arrondiEuro(Math.max(0, valeurRecue - abattementRestant));
   const { droits, tranches } = droitsSurIntervalle(baseDonationsRappelees, baseDonationsRappelees + baseTaxable, tarif);
   return {
     abattementConsommeParDonations,
