@@ -35,7 +35,7 @@ const GROUPES: { titre: string; points: string[] }[] = [
       'Barème en ligne directe, frères et sœurs, 55 % et 60 %',
       `Rappel des donations de moins de ${BAREME_2026.rappelFiscalAnnees} ans`,
       'Valorisation de l’usufruit et de la nue-propriété selon l’âge',
-      'Exonération des frères et sœurs sous conditions',
+      'Exonération des frères et sœurs (conditions de l’art. 796-0 ter déclarées par l’utilisateur)',
     ],
   },
   {
@@ -45,7 +45,7 @@ const GROUPES: { titre: string; points: string[] }[] = [
       'Comparaison de deux scénarios côte à côte',
       'Comparaison chiffrée des options du conjoint',
       'Détail pas à pas avec articles de loi',
-      'Impression et export PDF',
+      'Impression et PDF via la boîte d’impression du navigateur',
       'Export et import des dossiers en fichier',
     ],
   },

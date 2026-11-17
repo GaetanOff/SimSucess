@@ -134,7 +134,9 @@ export function LayoutSite() {
         </div>
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-4 text-xs text-white/60 sm:px-6">
-            <span>{AVERTISSEMENT}</span>
+            <span>
+              {AVERTISSEMENT} Version de démonstration : les comptes et dossiers sont enregistrés dans votre navigateur.
+            </span>
             {/* L'année est figée au build dans les pages pré-générées : pas d'alerte d'hydratation au changement d'année. */}
             <span suppressHydrationWarning>
               © {ANNEE} {MARQUE.nom}
