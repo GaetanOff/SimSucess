@@ -58,6 +58,7 @@ src/engine/                  moteur pur, sans React
   fiscalite.ts               profils fiscaux, barèmes progressifs, rappel des 15 ans
   fraction.ts / money.ts     fractions exactes, centimes entiers
   __tests__/                 Vitest (7 cas imposés, calculés sans forfait funéraire, + tests unitaires)
+src/ui/__tests__/             tests d’interface (Testing Library + happy-dom)
 ```
 
 Pour brancher un vrai backend : fournir d’autres implémentations de `ServiceAuth` et
