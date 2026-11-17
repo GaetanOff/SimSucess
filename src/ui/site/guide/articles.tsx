@@ -148,7 +148,7 @@ export const ARTICLES: Article[] = [
         <h2>En présence d’enfants</h2>
         <ul>
           <li>
-            <strong>Si tous les enfants sont issus des deux époux</strong>, le conjoint choisit entre l’usufruit de la totalité des biens et la pleine propriété du quart.
+            <strong>Si tous les enfants sont issus des deux époux</strong>, le conjoint choisit entre l’usufruit de la totalité des biens et le quart en pleine propriété.
             À défaut de choix dans les trois mois suivant l’invitation écrite d’un héritier (art. 758-3), il est réputé avoir opté pour l’usufruit.
           </li>
           <li>
@@ -215,8 +215,9 @@ export const ARTICLES: Article[] = [
         />
         <Encadre titre="Exonération des frères et sœurs">
           <p>
-            Un frère ou une sœur est exonéré s’il est célibataire, veuf, divorcé ou séparé de corps, âgé de plus de 50 ans ou infirme, et s’il a vécu avec le défunt
-            pendant les cinq années précédant le décès.
+            Un frère ou une sœur est exonéré s’il est célibataire, veuf, divorcé ou séparé de corps, âgé de plus de 50 ans ou atteint d’une infirmité l’empêchant
+            de subvenir par son travail aux nécessités de l’existence, et s’il a été constamment domicilié avec le défunt pendant les cinq années précédant le décès
+            (CGI art. 796-0 ter).
           </p>
         </Encadre>
       </>
@@ -282,10 +283,15 @@ export const ARTICLES: Article[] = [
           La représentation joue sans limite de degré en ligne descendante (arrière-petits-enfants…) et, en ligne collatérale, au profit des descendants des frères
           et sœurs (neveux et nièces).
         </p>
+        <p>
+          Depuis 2007, on peut aussi représenter un héritier qui renonce à la succession (C. civ. art. 754). Le simulateur ne gère pas la renonciation : seul le
+          prédécès ouvre la représentation.
+        </p>
         <h2>Fiscalité</h2>
         <p>
           Les représentants se partagent l’abattement dont aurait bénéficié la personne représentée : dans l’exemple, Emma et Félix disposent chacun de la moitié de
-          l’abattement de {e(B.abattements.ligneDirecte)}, soit {e(B.abattements.ligneDirecte / 2)}.
+          l’abattement de {e(B.abattements.ligneDirecte)}, soit {e(B.abattements.ligneDirecte / 2)}. En ligne collatérale, l’administration n’admet cette
+          représentation fiscale que s’il y a plusieurs souches : les enfants d’un frère ou d’une sœur unique sont taxés comme neveux et nièces.
         </p>
       </>
     ),
@@ -311,7 +317,7 @@ export const ARTICLES: Article[] = [
         <p>Chaque époux reste propriétaire de ses biens. Les biens achetés ensemble sont indivis, à proportion de la part de chacun.</p>
         <h2>Communauté universelle</h2>
         <p>
-          Tous les biens sont communs. Assortie d’une <strong>clause d’attribution intégrale</strong>, elle transmet toute la communauté au survivant, hors
+          Tous les biens sont communs, à l’exception des biens propres par nature (vêtements, droits personnels…) et de ceux exclus par le contrat. Assortie d’une <strong>clause d’attribution intégrale</strong>, elle transmet toute la communauté au survivant, hors
           succession : les enfants n’héritent qu’au second décès. Les enfants d’une autre union peuvent toutefois agir en retranchement pour protéger leur réserve.
         </p>
         <Encadre titre="PACS et concubinage">

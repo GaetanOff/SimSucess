@@ -68,6 +68,6 @@ describe('Espace client', () => {
     render(<App services={services} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Utiliser le compte de démonstration' }));
     expect(await screen.findByRole('heading', { name: 'Mes dossiers' })).toBeTruthy();
-    expect(await screen.findByText('Marié en communauté, 2 enfants communs, usufruit total')).toBeTruthy();
+    expect(await screen.findByText('Marié en communauté, 2 enfants communs, usufruit de la totalité')).toBeTruthy();
   });
 });

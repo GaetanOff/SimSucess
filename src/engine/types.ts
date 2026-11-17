@@ -47,7 +47,7 @@ export type Lignee = 'germain' | 'consanguin' | 'uterin';
 
 export interface FrereSoeur extends Descendant {
   lignee: Lignee;
-  /** Conditions de l'exonération de CGI art. 796-0 ter remplies (célibataire/veuf/divorcé, > 50 ans ou infirme, cohabitation 5 ans). */
+  /** Conditions de l'exonération de CGI art. 796-0 ter remplies (célibataire, veuf, divorcé ou séparé de corps ; plus de 50 ans ou infirmité ; domicile commun constant pendant 5 ans). */
   exonerationCohabitation: boolean;
 }
 

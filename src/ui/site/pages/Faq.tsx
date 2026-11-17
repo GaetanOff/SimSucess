@@ -29,7 +29,7 @@ const QUESTIONS: { q: string; r: ReactNode }[] = [
     r: (
       <>
         Cela dépend de son âge, de ses besoins et de la composition de la famille. Le simulateur chiffre chaque option ouverte ; le{' '}
-        <Link to="/guide/conjoint-survivant">guide</Link> en explique les conséquences. Si un enfant est issu d’une autre union, seule la pleine propriété du quart est
+        <Link to="/guide/conjoint-survivant">guide</Link> en explique les conséquences. Si un enfant est issu d’une autre union, seul le quart en pleine propriété est
         possible, sauf donation au dernier vivant.
       </>
     ),

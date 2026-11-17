@@ -39,7 +39,7 @@ export const EXEMPLES: { id: string; titre: string; creer: () => SimulationInput
   },
   {
     id: 'communaute-usufruit',
-    titre: 'Marié en communauté, 2 enfants communs, usufruit total',
+    titre: 'Marié en communauté, 2 enfants communs, usufruit de la totalité',
     creer: () =>
       base((s) => {
         s.famille.conjoint = { id: 'ex-conjoint', nom: 'Claire', statut: 'marie', age: 70, handicap: false };
