@@ -139,4 +139,18 @@ describe('Abattements particuliers et exonérations', () => {
     expect(ligne(res, 'Ami').droits).toBe(e(6_000));
     expect(ligne(res, 'Cousin').droits).toBe(e(5_500));
   });
+
+  it('tiers handicapé : 159 325 € sans cumul avec l’abattement de 1 594 € (BOI-ENR-DMTG-10-50-20 § 190)', () => {
+    /* Legs de 200 000 € ; (200 000 − 159 325) × 60 % = 24 405 €. */
+    const res = simuler(
+      situation((s) => {
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: true }];
+        s.patrimoine.biensPropres = 300_000;
+        s.defunt.testament = true;
+        s.legs = [legs('Ami', { type: 'montant', montant: 200_000 })];
+      }),
+    );
+    expect(ligne(res, 'Ami').abattementLegal).toBe(e(159_325));
+    expect(ligne(res, 'Ami').droits).toBe(e(24_405));
+  });
 });

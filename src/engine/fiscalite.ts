@@ -154,8 +154,15 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
   }
 
   if (fiche.personne.handicap) {
-    profil.abattement += euros(ab.handicap);
-    profil.libelleAbattement += ' + abattement handicap';
+    if (profil.articles.includes('CGI art. 788 IV')) {
+      // L'abattement handicap ne se cumule pas avec celui de l'art. 788 IV (BOI-ENR-DMTG-10-50-20 § 190).
+      profil.abattement = euros(ab.handicap);
+      profil.libelleAbattement = 'Abattement handicap (exclusif de l’abattement de l’art. 788 IV)';
+      profil.articles = profil.articles.filter((a) => a !== 'CGI art. 788 IV');
+    } else {
+      profil.abattement += euros(ab.handicap);
+      profil.libelleAbattement += ' + abattement handicap';
+    }
     profil.articles.push('CGI art. 779 II');
   }
   return profil;
