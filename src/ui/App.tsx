@@ -1,19 +1,32 @@
+import { lazy, Suspense, type ComponentType } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { Connexion, Inscription, RouteProtegee } from './espace/Acces';
-import { Comparer } from './espace/Comparer';
-import { LayoutEspace } from './espace/LayoutEspace';
-import { PageDossier } from './espace/PageDossier';
-import { Profil } from './espace/Profil';
 import { FournisseurSession, type Services } from './espace/session';
-import { TableauDeBord } from './espace/TableauDeBord';
 import { LayoutSite, RemonterEnHaut } from './site/LayoutSite';
 import { Accueil } from './site/pages/Accueil';
 import { Contact } from './site/pages/Contact';
 import { Faq } from './site/pages/Faq';
 import { Fonctionnalites } from './site/pages/Fonctionnalites';
-import { GuideArticle, GuideIndex } from './site/pages/Guide';
 import { Introuvable } from './site/pages/Introuvable';
-import { Avertissement, Confidentialite, MentionsLegales } from './site/pages/Legal';
+
+/** Charge à la demande l'export nommé d'un module (code découpé par route). */
+function differe<M, K extends keyof M>(charger: () => Promise<M>, nom: K) {
+  return lazy(async () => ({ default: (await charger())[nom] as ComponentType }));
+}
+
+// Espace client, guide et pages légales : chargés à la première visite.
+const LayoutEspace = differe(() => import('./espace/LayoutEspace'), 'LayoutEspace');
+const TableauDeBord = differe(() => import('./espace/TableauDeBord'), 'TableauDeBord');
+const PageDossier = differe(() => import('./espace/PageDossier'), 'PageDossier');
+const Comparer = differe(() => import('./espace/Comparer'), 'Comparer');
+const Profil = differe(() => import('./espace/Profil'), 'Profil');
+const GuideIndex = differe(() => import('./site/pages/Guide'), 'GuideIndex');
+const GuideArticle = differe(() => import('./site/pages/Guide'), 'GuideArticle');
+const MentionsLegales = differe(() => import('./site/pages/Legal'), 'MentionsLegales');
+const Confidentialite = differe(() => import('./site/pages/Legal'), 'Confidentialite');
+const Avertissement = differe(() => import('./site/pages/Legal'), 'Avertissement');
+
+const chargement = <p className="mx-auto max-w-6xl px-4 py-10 text-encre-3">Chargement…</p>;
 
 /**
  * Plan du site :
@@ -26,6 +39,7 @@ export function App({ services }: { services: Services }) {
     <FournisseurSession services={services}>
       <BrowserRouter>
         <RemonterEnHaut />
+        <Suspense fallback={chargement}>
         <Routes>
           <Route element={<LayoutSite />}>
             <Route index element={<Accueil />} />
@@ -55,6 +69,7 @@ export function App({ services }: { services: Services }) {
             <Route path="profil" element={<Profil />} />
           </Route>
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </FournisseurSession>
   );
