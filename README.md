@@ -94,7 +94,7 @@ sont arrondis à l’euro à la fin.
 - Les frais funéraires sont plafonnés à 1 500 € aussi dans le calcul civil (une seule masse nette, par simplicité).
 
 **Fiscal**
-- Le rappel des donations utilise le barème et les abattements actuels (pas ceux en vigueur au jour de chaque donation).
+- Le rappel des donations utilise le barème et les abattements actuels (pas ceux en vigueur au jour de chaque donation) ; chaque donation est réputée avoir utilisé l’abattement de sa catégorie (art. 779, 790 B ou 790 D), sans entamer celui de l’art. 788 IV, propre aux successions.
 - Non appliqués : réduction pour charges de famille (CGI art. 780), abattements spécifiques aux donations (petits-enfants, dons familiaux de sommes d’argent), exonérations particulières (victimes de guerre, etc.), régimes spéciaux (Dutreil, bois et forêts, monuments historiques…).
 - Un petit-enfant ou un neveu gratifié sans venir par représentation reçoit l’abattement de 1 594 € (ou 7 967 € pour un neveu).
 

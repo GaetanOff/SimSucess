@@ -253,15 +253,25 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
           .filter((d) => d.beneficiaireId === beneficiaireId && estDansLeDelai(d.date, input.dateDeces, bareme.rappelFiscalAnnees))
           .map((d) => euros(d.montant)),
       );
-    let donationsRappelees = donationsDans15Ans(id);
-    if (representation?.parRepresentation) {
-      // Les représentants supportent le rappel des donations faites au représenté, au prorata de leurs droits.
-      donationsRappelees += appliquerFraction(donationsDans15Ans(representation.teteSoucheId), representation.partDansSouche);
-    }
+    const donationsPropres = donationsDans15Ans(id);
+    // Les représentants supportent le rappel des donations faites au représenté, au prorata de leurs droits.
+    const donationsRepresente = representation?.parRepresentation
+      ? appliquerFraction(donationsDans15Ans(representation.teteSoucheId), representation.partDansSouche)
+      : 0;
+    const donationsRappelees = donationsPropres + donationsRepresente;
 
     const calcul = profil.exonere
       ? null
-      : calculerDroits({ valeurRecue, abattement: profil.abattement, donationsRappelees, tarif: profil.tarif });
+      : calculerDroits({
+          valeurRecue,
+          abattement: profil.abattement,
+          donationsRappelees,
+          donations: [
+            { montant: donationsRepresente, abattementPropre: 0, abattementConsommable: profil.abattementRepresente },
+            { montant: donationsPropres, abattementPropre: profil.abattementDonations, abattementConsommable: profil.abattementCommun },
+          ],
+          tarif: profil.tarif,
+        });
     const droits = calcul?.droits ?? 0;
 
     const partCivile = [

@@ -35,6 +35,11 @@ export interface Bareme {
     readonly neveuxNieces: number;
     readonly defaut: number;
   };
+  /** Abattements propres aux donations (ne s'appliquent pas en succession), utiles au rappel fiscal. */
+  readonly abattementsDonations: {
+    readonly petitsEnfants: number;
+    readonly arrierePetitsEnfants: number;
+  };
   readonly tarifs: {
     readonly ligneDirecte: readonly Tranche[];
     readonly freresSoeurs: readonly Tranche[];
@@ -70,6 +75,12 @@ export const BAREME_2026: Bareme = {
     freresSoeurs: 15_932, // À VÉRIFIER — CGI art. 779 IV
     neveuxNieces: 7_967, // À VÉRIFIER — CGI art. 779 V
     defaut: 1_594, // À VÉRIFIER — CGI art. 788 IV (à défaut d'autre abattement, hors handicap)
+  },
+
+  /** Abattements applicables aux seules donations (CGI art. 790 B et 790 D). */
+  abattementsDonations: {
+    petitsEnfants: 31_865, // CGI art. 790 B
+    arrierePetitsEnfants: 5_310, // CGI art. 790 D
   },
 
   /** Tarifs des droits de mutation par décès (CGI art. 777). */
