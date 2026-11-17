@@ -1,6 +1,7 @@
 import { construireAnnuaire, type Fiche } from './annuaire';
 import { BAREME_2026, type Bareme } from './config/bareme-2026';
 import { estDansLeDelai } from './dates';
+import { descriptionMontants, repartirAvecConjoint } from './conjoint';
 import { tauxUsufruit } from './demembrement';
 import { descriptionQuote, devoluer } from './devolution';
 import { calculerDroits, profilFiscal } from './fiscalite';
@@ -109,13 +110,26 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     });
   }
 
+  // Droits du conjoint marié en montants (C. civ. art. 757, 757-1, 758-5).
+  const donationsRapportables = somme(input.donations.filter((d) => estRapportable(d.beneficiaireId, d.nature)).map((d) => euros(d.montant)));
+  const rc =
+    marie && conjoint
+      ? repartirAvecConjoint({ dev, conjointId: conjoint.id, masseDevolue, actifNet, donationsRapportables, bareme })
+      : null;
+  if (rc && conjoint) {
+    valeurs.set(conjoint.id, { pp: rc.conjoint.pp, us: rc.conjoint.us, np: 0 });
+    for (const [id, v] of rc.parents ?? []) valeurs.set(id, { pp: v, us: 0, np: 0 });
+    alertes.push(...rc.alertes);
+  }
+  const ajuste = rc?.ajuste ?? false;
+
   // 5. Rapport civil entre descendants
   let rapportApplique = false;
   let etapeRapport: Etape | null = null;
   if (dev.groupeDescendants) {
     const g = dev.groupeDescendants;
-    const ppGroupe = appliquerFraction(masseDevolue, g.pp);
-    const npGroupe = appliquerFraction(masseDevolue, g.np);
+    const ppGroupe = rc?.groupe ? rc.groupe.pp : appliquerFraction(masseDevolue, g.pp);
+    const npGroupe = rc?.groupe ? rc.groupe.np : appliquerFraction(masseDevolue, g.np);
     const partGroupe = ppGroupe + npGroupe;
     const rapports = new Map<Id, Cents>();
     for (const d of input.donations) {
@@ -153,6 +167,10 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     });
   }
 
+  if (rc?.etape) etapes.push({ id: 'conjoint', ...rc.etape });
+  const description = (id: Id) =>
+    ajuste ? descriptionMontants(valeurs.get(id)!) : descriptionQuote(dev.quotes.get(id)!);
+
   etapes.push({
     id: 'devolution',
     titre: 'Dévolution légale',
@@ -165,7 +183,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
         const fiche = annuaire.get(id)!;
         return {
           libelle: `${fiche.personne.nom} — ${fiche.libelleLien}`,
-          texte: `${descriptionQuote(dev.quotes.get(id)!)}${rapportApplique && membresDesc.has(id) ? ' (valeur après rapport)' : ''}`,
+          texte: `${description(id)}${rapportApplique && membresDesc.has(id) ? ' (valeur après rapport)' : ''}`,
           montant: v.pp + v.us + v.np,
         };
       }),
@@ -233,7 +251,9 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
 
     const partCivile = [
       !quote.pp.estNulle() || !quote.us.estNulle() || !quote.np.estNulle()
-        ? `${descriptionQuote(quote)}${rapportApplique && membresDesc.has(id) ? ' (avant rapport)' : ''}`
+        ? ajuste
+          ? descriptionMontants(v)
+          : `${descriptionQuote(quote)}${rapportApplique && membresDesc.has(id) ? ' (avant rapport)' : ''}`
         : null,
       valeurLegs ? `legs de ${formatEuros(valeurLegs)}` : null,
     ]

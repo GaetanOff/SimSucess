@@ -187,3 +187,25 @@ describe('Rapport civil — C. civ. art. 843 et s.', () => {
     expect(ligne(res, 'B').valeurNueProprieteNominale).toBe(e(250_000));
   });
 });
+
+describe('Droits du conjoint — C. civ. art. 758-5 et 758-6', () => {
+  it('le 1/4 en pleine propriété se calcule sur les biens existants et les donations rapportables (art. 758-5)', () => {
+    /*
+     * Actif net 400 000 € ; donation rapportable de 100 000 € à A. Masse de l'art. 758-5 : 500 000 € → conjoint 125 000 €.
+     * Reste 275 000 € aux enfants ; rapport : (275 000 + 100 000) / 2 = 187 500 € → A 87 500 €, B 187 500 €.
+     */
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.famille.enfants = [enfant('A'), enfant('B')];
+        s.patrimoine.biensPropres = 400_000;
+        s.donations = [donation('A', 100_000, '2020-01-01')];
+        s.optionConjoint = 'quart_pp';
+      }),
+    );
+    expect(ligne(res, 'Conjoint').valeurPleinePropriete).toBe(e(125_000));
+    expect(ligne(res, 'A').valeurPleinePropriete).toBe(e(87_500));
+    expect(ligne(res, 'B').valeurPleinePropriete).toBe(e(187_500));
+    expect(res.etapes.some((x) => x.id === 'conjoint')).toBe(true);
+  });
+});

@@ -77,13 +77,13 @@ sont arrondis à l’euro à la fin.
 | H | Représentation (fiscal) | Les représentants se partagent l’abattement et supportent le rappel des donations du représenté ; les neveux représentants ont le tarif des frères et sœurs. En ligne collatérale, la représentation fiscale suppose plusieurs souches : les descendants d’un frère ou d’une sœur unique sont taxés de leur chef (BOI-ENR-DMTG-10-50-80 § 330). |
 | I | CGI art. 796-0 ter | Case à cocher par frère ou sœur. |
 | J | Frais funéraires | Déduits dans la limite de 1 500 €. |
-| K | Base du 1/4 du conjoint | 1/4 de la masse restant après legs (voir limites). |
+| K | Base du 1/4 du conjoint | Masse de l’art. 758-5 : biens existants et donations rapportables à des successibles ; le droit ne s’exerce que sur les biens non légués. |
 | L | Art. 669 | Âge en années révolues : 70 ans → usufruit 40 %. |
 
 ## Limites connues et simplifications
 
 **Civil**
-- Le 1/4 du conjoint est calculé sur la masse restant après legs, et non sur la masse de l’art. 758-5 (qui inclut les libéralités rapportables) ; l’imputation des libéralités reçues par le conjoint (art. 758-6) n’est pas vérifiée.
+- L’imputation des libéralités reçues par le conjoint (art. 758-6) n’est pas vérifiée.
 - Rapport : entre descendants uniquement, valeur nominale sans réévaluation au jour du partage (art. 860). Une donation excédant la part du donataire est signalée, mais l’indemnité de rapport n’est pas calculée.
 - Réduction des libéralités : seuls les legs sont réduits (proportionnellement). La réduction des donations (ordre chronologique, art. 923) est seulement signalée. L’imputation fine des libéralités sur la réserve individuelle n’est pas faite.
 - Legs et droits du conjoint : le respect du disponible spécial entre époux en présence de legs à des tiers n’est pas vérifié.
