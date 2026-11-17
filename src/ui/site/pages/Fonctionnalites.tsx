@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { BAREME_2026, LIBELLES_HORS_PERIMETRE } from '../../../engine';
 import { useTitre } from '../../composants/useTitre';
+import { DESCRIPTIONS } from '../descriptions';
 import { EnTetePage, LienBouton, Section, TitreSection } from '../composants';
 
 const GROUPES: { titre: string; points: string[] }[] = [
@@ -51,7 +52,7 @@ const GROUPES: { titre: string; points: string[] }[] = [
 ];
 
 export function Fonctionnalites() {
-  useTitre('Fonctionnalités');
+  useTitre('Fonctionnalités', DESCRIPTIONS.fonctionnalites);
   return (
     <>
       <EnTetePage surtitre="Fonctionnalités" titre="Un calcul complet, et chaque étape expliquée">

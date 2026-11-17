@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { BAREME_2026 } from '../../../engine';
 import { useTitre } from '../../composants/useTitre';
+import { DESCRIPTIONS } from '../descriptions';
 import { MARQUE } from '../../marque';
 import { EnTetePage, Section } from '../composants';
 
@@ -66,7 +67,7 @@ const QUESTIONS: { q: string; r: ReactNode }[] = [
 ];
 
 export function Faq() {
-  useTitre('Questions fréquentes');
+  useTitre('Questions fréquentes', DESCRIPTIONS.faq);
   const [ouverte, setOuverte] = useState<number | null>(0);
   return (
     <>

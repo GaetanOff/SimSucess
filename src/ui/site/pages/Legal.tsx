@@ -1,11 +1,12 @@
 import { Link } from 'react-router';
 import { BAREME_2026 } from '../../../engine';
 import { useTitre } from '../../composants/useTitre';
+import { DESCRIPTIONS } from '../descriptions';
 import { MARQUE } from '../../marque';
 import { EnTetePage, Prose, Section } from '../composants';
 
 export function MentionsLegales() {
-  useTitre('Mentions légales');
+  useTitre('Mentions légales', DESCRIPTIONS.mentionsLegales);
   const { editeur } = MARQUE;
   return (
     <>
@@ -47,7 +48,7 @@ export function MentionsLegales() {
 }
 
 export function Confidentialite() {
-  useTitre('Confidentialité');
+  useTitre('Confidentialité', DESCRIPTIONS.confidentialite);
   return (
     <>
       <EnTetePage surtitre="Informations légales" titre="Confidentialité et données personnelles">
@@ -92,7 +93,7 @@ export function Confidentialite() {
 }
 
 export function Avertissement() {
-  useTitre('Avertissement');
+  useTitre('Avertissement', DESCRIPTIONS.avertissement);
   return (
     <>
       <EnTetePage surtitre="Informations légales" titre="Avertissement sur les résultats">

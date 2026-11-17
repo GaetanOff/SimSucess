@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTitre } from '../../composants/useTitre';
+import { DESCRIPTIONS } from '../descriptions';
 import { Bouton, Champ, ChampTexte, Choix } from '../../composants/ui';
 import { MARQUE } from '../../marque';
 import { EnTetePage, Section } from '../composants';
@@ -12,7 +13,7 @@ const SUJETS = ['Question sur le simulateur', 'Signaler une erreur de calcul', '
  * qui reste libre de l'envoyer ou non. Aucune donnée n'est transmise par le site.
  */
 export function Contact() {
-  useTitre('Contact');
+  useTitre('Contact', DESCRIPTIONS.contact);
   const [nom, setNom] = useState('');
   const [email, setEmail] = useState('');
   const [profil, setProfil] = useState<Profil>('particulier');

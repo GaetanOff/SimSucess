@@ -1,11 +1,12 @@
 import { Link, useParams } from 'react-router';
 import { useTitre } from '../../composants/useTitre';
+import { DESCRIPTIONS } from '../descriptions';
 import { EnTetePage, LienBouton, Prose, Section } from '../composants';
 import { ARTICLES } from '../guide/articles';
 import { Introuvable } from './Introuvable';
 
 export function GuideIndex() {
-  useTitre('Guide des successions');
+  useTitre('Guide des successions', DESCRIPTIONS.guide);
   const rubriques = [...new Set(ARTICLES.map((a) => a.rubrique))];
   return (
     <>
@@ -37,7 +38,7 @@ export function GuideArticle() {
   const { slug } = useParams();
   const index = ARTICLES.findIndex((a) => a.slug === slug);
   const article = ARTICLES[index];
-  useTitre(article?.titre ?? 'Page introuvable');
+  useTitre(article?.titre ?? 'Page introuvable', article?.resume);
   if (!article) return <Introuvable />;
   const suivant = ARTICLES[(index + 1) % ARTICLES.length]!;
   const { Contenu } = article;
