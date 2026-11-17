@@ -150,7 +150,7 @@ export const ARTICLES: Article[] = [
         <ul>
           <li>
             <strong>Si tous les enfants sont issus des deux époux</strong>, le conjoint choisit entre l’usufruit de la totalité des biens et la pleine propriété du quart.
-            À défaut de choix dans les trois mois suivant une mise en demeure, il est réputé avoir opté pour l’usufruit.
+            À défaut de choix dans les trois mois suivant l’invitation écrite d’un héritier (art. 758-3), il est réputé avoir opté pour l’usufruit.
           </li>
           <li>
             <strong>Si au moins un enfant est né d’une autre union</strong>, le conjoint reçoit obligatoirement le quart en pleine propriété.

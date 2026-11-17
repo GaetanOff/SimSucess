@@ -99,14 +99,14 @@ export function devoluer(params: {
         lignes.push({ texte: 'Donation au dernier vivant : options de l’article 1094-1 ouvertes au conjoint.' });
       } else if (tousCommuns) {
         optionsConjoint = ['usufruit_total', 'quart_pp'];
-        articles.push('C. civ. art. 757', 'C. civ. art. 758-4');
+        articles.push('C. civ. art. 757', 'C. civ. art. 758-3');
         lignes.push({ texte: 'Tous les enfants sont issus des deux époux : option entre l’usufruit de la totalité et 1/4 en pleine propriété.' });
       } else {
         optionsConjoint = ['quart_pp'];
         articles.push('C. civ. art. 757');
         lignes.push({ texte: 'Au moins un enfant n’est pas issu des deux époux : le conjoint recueille 1/4 en pleine propriété, sans option.' });
       }
-      optionRetenue = choisirOption(optionsConjoint, optionDemandee, alertes);
+      optionRetenue = choisirOption(optionsConjoint, optionDemandee, alertes, donationDernierVivant);
       lignes.push({ libelle: 'Option retenue pour le conjoint', texte: LIBELLES_OPTIONS[optionRetenue] });
 
       const quart = Fraction.fromTuple(bareme.civil.conjointQuartPleinePropriete);
@@ -263,8 +263,8 @@ export function devoluer(params: {
         niveau: 'hors_perimetre',
         code: 'collateraux_ordinaires',
         message:
-          'Aucun héritier des trois premiers ordres : la succession revient aux collatéraux ordinaires (oncles, tantes, cousins… jusqu’au 6e degré, art. 745) ou, à défaut, à l’État (art. 539 et 768). Ce cas n’est pas géré par le simulateur.',
-        articles: ['C. civ. art. 745', 'C. civ. art. 539'],
+          'Aucun héritier des trois premiers ordres : la succession revient aux collatéraux ordinaires (oncles, tantes, cousins… jusqu’au 6e degré, art. 745) ou, à défaut, à l’État (art. 539, 724 et 811). Ce cas n’est pas géré par le simulateur.',
+        articles: ['C. civ. art. 745', 'C. civ. art. 539', 'C. civ. art. 811'],
         etape: 'famille',
       });
     }
@@ -275,9 +275,11 @@ export function devoluer(params: {
 
 /**
  * Retient l'option demandée si elle est ouverte ; à défaut, la première option ouverte.
- * Sans option exprimée, le conjoint est réputé avoir opté pour l'usufruit (C. civ. art. 758-4).
+ * Option légale (art. 757) : le conjoint qui ne prend pas parti dans les trois mois d'une invitation écrite
+ * d'un héritier (art. 758-3), ou qui décède sans avoir opté (art. 758-4), est réputé avoir choisi l'usufruit.
+ * Donation au dernier vivant : aucune option par défaut n'est prévue par la loi ; l'usufruit est une hypothèse.
  */
-function choisirOption(ouvertes: OptionConjoint[], demandee: OptionConjoint | null, alertes: Alerte[]): OptionConjoint {
+function choisirOption(ouvertes: OptionConjoint[], demandee: OptionConjoint | null, alertes: Alerte[], ddv: boolean): OptionConjoint {
   const defaut = ouvertes[0]!;
   if (demandee && ouvertes.includes(demandee)) return demandee;
   if (demandee) {
@@ -292,8 +294,10 @@ function choisirOption(ouvertes: OptionConjoint[], demandee: OptionConjoint | nu
     alertes.push({
       niveau: 'info',
       code: 'option_par_defaut',
-      message: `Aucune option exprimée : « ${LIBELLES_OPTIONS[defaut]} » est retenue par défaut (à défaut d’option, le conjoint est réputé avoir opté pour l’usufruit, C. civ. art. 758-4).`,
-      articles: ['C. civ. art. 758-4'],
+      message: ddv
+        ? `Aucune option exprimée : « ${LIBELLES_OPTIONS[defaut]} » est retenue à titre d’hypothèse (la loi ne prévoit pas d’option par défaut pour la donation au dernier vivant).`
+        : `Aucune option exprimée : « ${LIBELLES_OPTIONS[defaut]} » est retenue (le conjoint est réputé avoir opté pour l’usufruit faute d’avoir pris parti dans les trois mois d’une invitation écrite d’un héritier, ou s’il décède sans avoir opté).`,
+      articles: ddv ? ['C. civ. art. 1094-1'] : ['C. civ. art. 758-3', 'C. civ. art. 758-4'],
       etape: 'options',
     });
   }

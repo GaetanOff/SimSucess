@@ -93,8 +93,8 @@ export function EtapeOptions({ input, maj, resultat }: { input: SimulationInput;
               })}
             </div>
             <p className="text-xs text-encre-3">
-              Valeur du conjoint exprimée fiscalement (usufruit valorisé selon CGI art. 669). À défaut d’option dans les trois mois, le conjoint est réputé avoir opté pour l’usufruit
-              (C. civ. art. 758-4).
+              Valeur du conjoint exprimée fiscalement (usufruit valorisé selon CGI art. 669). Faute d’avoir pris parti dans les trois mois d’une invitation écrite d’un
+              héritier, le conjoint est réputé avoir opté pour l’usufruit (C. civ. art. 758-3).
             </p>
           </div>
         )}

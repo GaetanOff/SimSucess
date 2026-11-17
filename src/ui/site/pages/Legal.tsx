@@ -13,7 +13,7 @@ export function MentionsLegales() {
       <Section>
         <Prose>
           <p className="rounded-md border border-avert/30 bg-avert-fond px-4 py-3 text-sm">
-            Les informations entre crochets doivent être complétées par l’éditeur avant toute mise en ligne (loi n° 2004-575 du 21 juin 2004, art. 6).
+            Les informations entre crochets doivent être complétées par l’éditeur avant toute mise en ligne (loi n° 2004-575 du 21 juin 2004, art. 1-1).
           </p>
           <h2>Éditeur du site</h2>
           <p>
