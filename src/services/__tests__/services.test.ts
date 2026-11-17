@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { situationVierge } from '../../engine';
 import { EXEMPLES } from '../../ui/simulateur/exemples';
 import { creerServiceAuthLocal, ErreurAuth } from '../auth';
-import { creerDepotLocal } from '../dossiers';
+import { creerDepotLocal, ErreurConflit } from '../dossiers';
 import { ErreurFormat, exporterDossier, importerDossier, nomFichierExport, normaliserSituation } from '../format';
 import { ErreurStockage, stockageMemoire, stockageNavigateur } from '../stockage';
 
@@ -138,6 +138,17 @@ describe('Dépôt local des dossiers', () => {
   it('ignore les dossiers illisibles', async () => {
     const stockage = stockageMemoire({ 'simsuccess:dossiers:u1': JSON.stringify([{ id: 'x', nom: 'Cassé', situation: 42 }, { pas: 'un dossier' }]) });
     expect(await depot(stockage).lister('u1')).toEqual([]);
+  });
+});
+
+describe('Concurrence entre onglets', () => {
+  it('refuse d’enregistrer une version périmée (ErreurConflit)', async () => {
+    let t = 0;
+    const d = creerDepotLocal(stockageMemoire(), { horloge: () => new Date(Date.UTC(2026, 0, 1, 0, 0, t++)) });
+    const cree = await d.creer('u1', 'Dossier', situationVierge('2026-01-01'));
+    const ongletA = await d.enregistrer({ ...cree, nom: 'Onglet A' });
+    await expect(d.enregistrer({ ...cree, nom: 'Onglet B' })).rejects.toBeInstanceOf(ErreurConflit);
+    await expect(d.enregistrer({ ...ongletA, nom: 'Onglet A bis' })).resolves.toMatchObject({ nom: 'Onglet A bis' });
   });
 });
 

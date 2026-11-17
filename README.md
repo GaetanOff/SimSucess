@@ -105,6 +105,7 @@ sont arrondis à l’euro à la fin.
 **Espace client (démonstration)**
 - Authentification simulée : comptes et dossiers stockés dans le navigateur. Les mots de passe sont dérivés (PBKDF2-SHA-256, 120 000 itérations, sel aléatoire), jamais stockés en clair, mais toute personne ayant accès au navigateur accède aux données : **aucune sécurité réelle**.
 - Pas de synchronisation entre appareils ni de récupération de mot de passe ; l’export de dossier est le seul moyen de sauvegarde.
+- Même dossier ouvert dans deux onglets : l’enregistrement d’une version périmée est refusé (contrôle de concurrence optimiste) et l’utilisateur choisit de recharger ou d’écraser.
 - Le formulaire de contact prépare un e-mail (`mailto:`) ; rien n’est envoyé par le site.
 - Mentions légales : les informations d’éditeur et d’hébergeur sont à compléter dans `src/ui/marque.ts`.
 

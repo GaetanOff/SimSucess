@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { SimulationInput } from '../../engine';
-import type { Dossier } from '../../services/dossiers';
+import { ErreurConflit, type Dossier } from '../../services/dossiers';
 import { exporterDossier, nomFichierExport } from '../../services/format';
 import { telecharger } from '../composants/fichiers';
 import { useTitre } from '../composants/useTitre';
@@ -44,7 +44,7 @@ export function PageDossier() {
   return <EditeurDossier key={dossier.id} initial={dossier} />;
 }
 
-type EtatEnregistrement = 'enregistre' | 'modifie' | 'enregistrement' | 'erreur';
+type EtatEnregistrement = 'enregistre' | 'modifie' | 'enregistrement' | 'erreur' | 'conflit';
 
 function EditeurDossier({ initial }: { initial: Dossier }) {
   const { services } = useSession();
@@ -57,27 +57,44 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
   // Dernier état enregistré et état courant, pour n'écrire que les vraies modifications
   // et pour enregistrer ce qui reste en attente si l'on quitte la page.
   const enregistre = useRef(JSON.stringify({ nom: initial.nom, situation: initial.situation }));
+  // Date de la version enregistrée sur laquelle s'appuient les modifications (contrôle de concurrence).
+  const versionLue = useRef(initial.modifieLe);
   const courant = useRef({ nom, situation });
   courant.current = { nom, situation };
 
-  const enregistrer = useRef(async () => {
+  const conflit = useRef(false);
+  const enregistrer = useRef(async (forcer = false) => {
+    if (conflit.current && !forcer) return;
     const { nom: n, situation: s } = courant.current;
     const empreinte = JSON.stringify({ nom: n, situation: s });
-    if (empreinte === enregistre.current) return;
+    if (empreinte === enregistre.current && !forcer) return;
     setEtat('enregistrement');
     try {
-      const d = await services.dossiers.enregistrer({ ...initial, nom: n.trim() || initial.nom, situation: s });
+      if (forcer) {
+        // Écrase la version de l'autre onglet : on repart de sa date de modification.
+        const stocke = await services.dossiers.obtenir(initial.proprietaireId, initial.id);
+        if (stocke) versionLue.current = stocke.modifieLe;
+      }
+      const d = await services.dossiers.enregistrer({ ...initial, modifieLe: versionLue.current, nom: n.trim() || initial.nom, situation: s });
+      versionLue.current = d.modifieLe;
       enregistre.current = empreinte;
+      conflit.current = false;
       setModifieLe(d.modifieLe);
       setEtat('enregistre');
     } catch (err) {
+      if (err instanceof ErreurConflit) {
+        conflit.current = true;
+        setEtat('conflit');
+        return;
+      }
       setDetailErreur(messageErreur(err, ''));
       setEtat('erreur');
     }
   });
 
   useEffect(() => {
-    if (JSON.stringify({ nom, situation }) === enregistre.current) return;
+    // En conflit, rien n'est enregistré automatiquement tant que l'utilisateur n'a pas choisi.
+    if (conflit.current || JSON.stringify({ nom, situation }) === enregistre.current) return;
     setEtat('modifie');
     const t = setTimeout(() => void enregistrer.current(), DELAI_ENREGISTREMENT_MS);
     return () => clearTimeout(t);
@@ -97,6 +114,7 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
     modifie: 'Modifications en attente…',
     enregistrement: 'Enregistrement…',
     erreur: `Échec de l’enregistrement${detailErreur ? ` — ${detailErreur}` : ''}`,
+    conflit: 'Ce dossier a été modifié dans un autre onglet : vos dernières modifications ne sont pas enregistrées.',
   };
 
   return (
@@ -114,9 +132,17 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
               className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 font-serif text-xl sm:text-2xl font-semibold text-marine outline-none hover:border-trait focus:border-marine focus:bg-white"
             />
           </label>
-          <p className={`mt-0.5 px-1 text-xs ${etat === 'erreur' ? 'text-erreur' : 'text-encre-3'}`} role="status">
+          <p className={`mt-0.5 px-1 text-xs ${etat === 'erreur' || etat === 'conflit' ? 'text-erreur' : 'text-encre-3'}`} role="status">
             {libelleEtat[etat]}
           </p>
+          {etat === 'conflit' && (
+            <div className="mt-1 flex flex-wrap gap-2 px-1">
+              <Bouton onClick={() => window.location.reload()}>Recharger la version enregistrée</Bouton>
+              <Bouton variante="danger" onClick={() => void enregistrer.current(true)}>
+                Écraser avec ma version
+              </Bouton>
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to={`/espace/comparer?a=${initial.id}`} className="inline-flex items-center rounded-md border border-trait-fort bg-white px-3.5 py-2 text-sm font-medium text-encre hover:bg-papier">
