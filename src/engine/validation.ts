@@ -1,6 +1,7 @@
 import { construireAnnuaire } from './annuaire';
 import { estDansLeDelai, estDateIsoValide, parseDateIso } from './dates';
 import type { Bareme } from './config/bareme-2026';
+import { euros, formatEuros } from './money';
 import type { Alerte, Descendant, EtapeFormulaire, SimulationInput } from './types';
 
 const AGE_MAX = 125;
@@ -95,7 +96,7 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
     info(
       'patrimoine',
       'frais_funeraires_forfait',
-      `Frais funéraires : leur montant réel est déduit pour le partage civil ; pour les droits de succession, une déduction forfaitaire de ${bareme.fraisFunerairesForfait} € s’applique sans justificatif (CGI art. 775).`,
+      `Frais funéraires : leur montant réel est déduit pour le partage civil ; pour les droits de succession, une déduction forfaitaire de ${formatEuros(euros(bareme.fraisFunerairesForfait))} s’applique sans justificatif (CGI art. 775).`,
     );
   }
 
