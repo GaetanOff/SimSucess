@@ -84,7 +84,7 @@ sont arrondis à l’euro à la fin.
 
 **Civil**
 - Imputation des libéralités reçues par le conjoint (art. 758-6) : en option usufruit, l’usufruit est valorisé au barème fiscal de l’art. 669 (approximation de la valeur civile).
-- Rapport : entre descendants uniquement, valeur nominale sans réévaluation au jour du partage (art. 860). Une donation à un petit-enfant est proposée « hors part » (art. 846) ; marquée « en avancement de part », elle est rapportée et une information le rappelle. Une donation excédant la part du donataire est signalée, mais l’indemnité de rapport n’est pas calculée.
+- Rapport : entre descendants uniquement, valeur nominale sans réévaluation au jour du partage (art. 860). Une donation à un petit-enfant est proposée « hors part » (art. 846) ; marquée « en avancement de part », elle est rapportée et une information le rappelle. Une donation excédant les droits du donataire donne lieu à une indemnité de rapport, reçue en pleine propriété par les cohéritiers.
 - Réduction des libéralités : seuls les legs sont réduits (proportionnellement). La réduction des donations (ordre chronologique, art. 923) est seulement signalée. L’imputation fine des libéralités sur la réserve individuelle n’est pas faite.
 - Legs et droits du conjoint : les droits en pleine propriété du conjoint sont limités à la quotité disponible restante (art. 758-5 al. 2 et 1094-1) ; avec une donation au dernier vivant, les legs sont supposés s’exécuter en priorité.
 - Non calculés (signalés quand la situation les déclenche) : droit de retour des parents (738-2) et de la fratrie (757-3), créance d’aliments des ascendants (758), droits au logement du conjoint (763, 764), action en retranchement (1527).

@@ -151,11 +151,14 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       if (estRapportable(d.beneficiaireId, d.nature)) rapports.set(d.beneficiaireId, (rapports.get(d.beneficiaireId) ?? 0) + euros(d.montant));
     }
     const r = repartirAvecRapport(g.souches, partGroupe, rapports);
-    for (const [id, v] of r.valeurs) {
+    for (const [id, { valeur, indemnite }] of r.valeurs) {
+      // La part prise sur les biens suit la répartition pleine propriété / nue-propriété du groupe ;
+      // l'indemnité de rapport, payée par un cohéritier, est reçue en pleine propriété.
+      const surBiens = valeur - indemnite;
       valeurs.set(id, {
-        pp: partGroupe ? mulDiv(ppGroupe, v, partGroupe) : 0,
+        pp: (partGroupe ? mulDiv(ppGroupe, surBiens, partGroupe) : 0) + indemnite,
         us: 0,
-        np: partGroupe ? mulDiv(npGroupe, v, partGroupe) : 0,
+        np: partGroupe ? mulDiv(npGroupe, surBiens, partGroupe) : 0,
       });
     }
     alertes.push(...r.alertes);

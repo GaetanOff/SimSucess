@@ -198,7 +198,8 @@ describe('Réserve héréditaire et quotité disponible — C. civ. art. 913 et 
 });
 
 describe('Rapport civil — C. civ. art. 843 et s.', () => {
-  it('donation rapportable excédant la part : le donataire ne reçoit rien, alerte', () => {
+  it('donation rapportable excédant la part : le donataire ne reçoit rien et doit une indemnité de rapport', () => {
+    /* Masse 100 000 + 300 000 = 400 000 € → 200 000 € chacun ; A doit 100 000 € à B, qui reçoit 200 000 €. */
     const res = simuler(
       situation((s) => {
         s.famille.enfants = [enfant('A'), enfant('B')];
@@ -207,8 +208,23 @@ describe('Rapport civil — C. civ. art. 843 et s.', () => {
       }),
     );
     expect(ligne(res, 'A').valeurRecue).toBe(0);
-    expect(ligne(res, 'B').valeurRecue).toBe(e(100_000));
+    expect(ligne(res, 'B').valeurRecue).toBe(e(200_000));
     expect(res.alertes.some((a) => a.code === 'rapport_excedentaire')).toBe(true);
+    expect(res.etapes.find((x) => x.id === 'rapport')?.lignes.some((l) => l.libelle?.startsWith('Indemnité de rapport'))).toBe(true);
+  });
+
+  it('indemnité de rapport reçue par une souche représentée, répartie entre les représentants', () => {
+    /* Biens 100 000 € ; donation de 500 000 € à A. Masse 600 000 → 300 000 par souche ; A doit 200 000 € ; PE1 et PE2 : 150 000 €. */
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A'), enfant('B', { vivant: false, descendants: [descendant('PE1'), descendant('PE2')] })];
+        s.patrimoine.biensPropres = 100_000;
+        s.donations = [donation('A', 500_000, '2020-01-01')];
+      }),
+    );
+    expect(ligne(res, 'A').valeurRecue).toBe(0);
+    expect(ligne(res, 'PE1').valeurPleinePropriete).toBe(e(150_000));
+    expect(ligne(res, 'PE2').valeurPleinePropriete).toBe(e(150_000));
   });
 
   it('donation « en avancement de part » à un petit-enfant représentant : art. 846 signalé', () => {
