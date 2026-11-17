@@ -54,6 +54,26 @@ describe('Liquidation du régime matrimonial', () => {
     expect(res.alertes.some((a) => a.code === 'action_en_retranchement')).toBe(true);
   });
 
+  it('attribution intégrale : pas d’alerte de retranchement pour un enfant non commun prédécédé sans postérité, ni de « succession déficitaire »', () => {
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.defunt.regime = 'communaute_universelle';
+        s.defunt.clauseAttributionIntegrale = true;
+        s.famille.enfants = [enfant('A'), enfant('B', { commun: false, vivant: false })];
+        s.patrimoine.biensCommuns = 800_000;
+        s.patrimoine.fraisFuneraires = 1_500;
+      }),
+    );
+    expect(res.alertes.some((a) => a.code === 'action_en_retranchement')).toBe(false);
+    expect(res.alertes.some((a) => a.code === 'succession_deficitaire')).toBe(false);
+  });
+
+  it('dossier vide : pas d’alerte « succession déficitaire »', () => {
+    const res = simuler(situation((s) => (s.famille.enfants = [enfant('A')])));
+    expect(res.alertes.some((a) => a.code === 'succession_deficitaire')).toBe(false);
+  });
+
   it('communauté universelle sans clause : partage par moitié', () => {
     const res = simuler(
       situation((s) => {

@@ -1,7 +1,8 @@
 import type { Bareme } from './config/bareme-2026';
 import { Fraction } from './fraction';
 import { appliquerFraction, euros, formatEuros } from './money';
-import type { Alerte, Etape, Liquidation, SimulationInput } from './types';
+import { construireSouches } from './souches';
+import type { Alerte, Enfant, Etape, Liquidation, SimulationInput } from './types';
 
 /**
  * Liquidation du régime matrimonial (ou de l'indivision) puis détermination de l'actif net successoral.
@@ -44,7 +45,8 @@ export function liquider(
       lignes.push({
         texte: 'Communauté universelle avec clause d’attribution intégrale : la totalité de la communauté revient au conjoint survivant, hors succession.',
       });
-      if (famille.enfants.some((e) => !e.commun)) {
+      // Seuls comptent les enfants non communs venant à la succession (vivants ou représentés).
+      if (construireSouches(famille.enfants).some((s) => !(s.personne as Enfant).commun)) {
         alertes.push({
           niveau: 'avertissement',
           code: 'action_en_retranchement',
@@ -115,7 +117,18 @@ export function liquider(
     });
   }
 
-  if (actifNet <= 0) {
+  // Communauté universelle avec attribution intégrale et aucun bien propre : rien n'entre dans la succession,
+  // ce n'est pas une succession déficitaire (les frais funéraires sont supportés par le conjoint attributaire).
+  const successionVide = regimeApplique === 'attribution_integrale' && biensPropres === 0 && dettesPropres === 0;
+  if (successionVide && fraisFunerairesDeduits > 0) {
+    alertes.push({
+      niveau: 'info',
+      code: 'frais_funeraires_attributaire',
+      message: 'Aucun bien n’entre dans la succession : les frais funéraires restent à la charge du conjoint attributaire de la communauté.',
+      articles: ['C. civ. art. 1524'],
+      etape: 'patrimoine',
+    });
+  } else if (passif > 0 && passif >= actifBrut) {
     alertes.push({
       niveau: 'avertissement',
       code: 'succession_deficitaire',
