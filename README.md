@@ -86,7 +86,7 @@ sont arrondis à l’euro à la fin.
 - Imputation des libéralités reçues par le conjoint (art. 758-6) : en option usufruit, l’usufruit est valorisé au barème fiscal de l’art. 669 (approximation de la valeur civile).
 - Rapport : entre descendants uniquement, valeur nominale sans réévaluation au jour du partage (art. 860). Une donation excédant la part du donataire est signalée, mais l’indemnité de rapport n’est pas calculée.
 - Réduction des libéralités : seuls les legs sont réduits (proportionnellement). La réduction des donations (ordre chronologique, art. 923) est seulement signalée. L’imputation fine des libéralités sur la réserve individuelle n’est pas faite.
-- Legs et droits du conjoint : le respect du disponible spécial entre époux en présence de legs à des tiers n’est pas vérifié.
+- Legs et droits du conjoint : les droits en pleine propriété du conjoint sont limités à la quotité disponible restante (art. 758-5 al. 2 et 1094-1) ; avec une donation au dernier vivant, les legs sont supposés s’exécuter en priorité.
 - Non calculés (signalés quand la situation les déclenche) : droit de retour des parents (738-2) et de la fratrie (757-3), créance d’aliments des ascendants (758), droits au logement du conjoint (763, 764), action en retranchement (1527).
 - Récompenses entre la communauté et les patrimoines propres : non gérées (à intégrer dans la saisie des masses).
 - Collatéraux ordinaires (oncles, cousins…) et déshérence : non gérés.

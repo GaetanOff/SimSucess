@@ -19,6 +19,13 @@ export interface ContexteConjoint {
   legsConjoint: Cents;
   /** Valeur de l'usufruit (barème de CGI art. 669, retenu aussi pour l'imputation civile). */
   tauxUs: Fraction | null;
+  /** Masse de calcul de l'art. 922 et quotité disponible ordinaire qui en résulte. */
+  masseDeCalcul: Cents;
+  quotiteDisponible: Cents;
+  /** Libéralités déjà imputées sur la quotité disponible : donations non rapportables et legs retenus (conjoint compris). */
+  liberalitesSurQuotite: Cents;
+  /** Legs retenus au profit d'autres personnes que le conjoint. */
+  legsAutres: Cents;
   bareme: Bareme;
 }
 
@@ -53,6 +60,9 @@ export function repartirAvecConjoint(c: ContexteConjoint): RepartitionConjoint |
   const M = c.masseDevolue;
   const baseLegale = c.actifNet + c.donationsRapportables;
   const lib = c.liberalitesConjoint;
+  // Quotité disponible encore libre : les droits en pleine propriété du conjoint ne peuvent entamer la réserve
+  // des descendants (art. 758-5 al. 2), et la quotité de l'art. 1094-1 se partage avec les autres libéralités.
+  const dispo = Math.max(0, c.quotiteDisponible - c.liberalitesSurQuotite);
   const quart = Fraction.fromTuple(bareme.civil.conjointQuartPleinePropriete);
   const lignes: LigneEtape[] = [];
   const alertes: Alerte[] = [];
@@ -67,7 +77,7 @@ export function repartirAvecConjoint(c: ContexteConjoint): RepartitionConjoint |
       case 'quart_pp': {
         const droit = appliquerFraction(baseLegale, quart);
         lignes.push(...ligneBase(c), { libelle: 'Droit légal : 1/4 en pleine propriété', montant: droit });
-        pp = Math.min(complement(droit, lib, lignes, articles), M);
+        pp = plafonnerReserve(Math.min(complement(droit, lib, lignes, articles), M), dispo, c, lignes, alertes);
         us = 0;
         break;
       }
@@ -83,15 +93,33 @@ export function repartirAvecConjoint(c: ContexteConjoint): RepartitionConjoint |
           lignes.push({ libelle: 'Usufruit retenu (base en pleine propriété)', montant: us });
         }
         break;
-      case 'quart_pp_trois_quarts_us':
-        pp = appliquerFraction(M, quart);
+      case 'quart_pp_trois_quarts_us': {
+        // 1/4 en pleine propriété de la masse de l'art. 922, dans la limite de la quotité encore libre ; usufruit du reste.
+        const quartMasse = appliquerFraction(c.masseDeCalcul, quart);
+        lignes.push(...ligneQuotite(c), { libelle: '1/4 de la masse de calcul (art. 1094-1)', montant: quartMasse });
+        pp = Math.min(quartMasse, dispo, M);
         us = M - pp;
+        articles.splice(0, articles.length, 'C. civ. art. 1094-1', 'C. civ. art. 922');
         break;
+      }
       case 'quotite_disponible_pp':
       default:
-        pp = appliquerFraction(M, q.pp);
+        // Quotité disponible ordinaire de l'art. 1094-1, calculée sur la masse de l'art. 922, sous déduction des autres libéralités.
+        lignes.push(...ligneQuotite(c));
+        pp = Math.min(dispo, M);
         us = 0;
+        articles.splice(0, articles.length, 'C. civ. art. 1094-1', 'C. civ. art. 922');
         break;
+    }
+    if (dev.optionRetenue === 'usufruit_total' && c.legsAutres > 0) {
+      alertes.push({
+        niveau: 'info',
+        code: 'usufruit_sur_reserve',
+        message:
+          'L’usufruit du conjoint porte sur tous les biens non légués à des tiers, réserve des enfants comprise : ceux-ci ne reçoivent leur réserve qu’en nue-propriété (solution admise par la doctrine majoritaire).',
+        articles: ['C. civ. art. 757', 'C. civ. art. 758-5'],
+        etape: 'options',
+      });
     }
     groupe = { pp: M - pp - us, np: us };
   } else {
@@ -127,6 +155,32 @@ function complement(droit: Cents, liberalites: Cents, lignes: LigneEtape[], arti
   const reste = Math.max(0, droit - liberalites);
   lignes.push({ libelle: 'Libéralités reçues du défunt, imputées (art. 758-6)', montant: -liberalites }, { libelle: 'Complément dû au conjoint', montant: reste });
   return reste;
+}
+
+/** Les droits en pleine propriété du conjoint ne peuvent préjudicier à la réserve (art. 758-5 al. 2). */
+function plafonnerReserve(pp: Cents, dispo: Cents, c: ContexteConjoint, lignes: LigneEtape[], alertes: Alerte[]): Cents {
+  if (pp <= dispo) return pp;
+  lignes.push(
+    { libelle: 'Quotité disponible (art. 922)', montant: c.quotiteDisponible },
+    { libelle: 'Libéralités déjà imputées sur la quotité', montant: -c.liberalitesSurQuotite },
+    { libelle: 'Plafond : quotité disponible restante (art. 758-5 al. 2)', montant: dispo },
+  );
+  alertes.push({
+    niveau: 'avertissement',
+    code: 'droits_conjoint_reduits_reserve',
+    message: `Les droits du conjoint en pleine propriété sont limités à ${formatEuros(dispo)} pour ne pas entamer la réserve des descendants (C. civ. art. 758-5 al. 2).`,
+    articles: ['C. civ. art. 758-5'],
+    etape: 'options',
+  });
+  return dispo;
+}
+
+function ligneQuotite(c: ContexteConjoint): LigneEtape[] {
+  return [
+    { libelle: 'Masse de calcul (art. 922)', montant: c.masseDeCalcul },
+    { libelle: 'Quotité disponible ordinaire', montant: c.quotiteDisponible },
+    ...(c.liberalitesSurQuotite ? [{ libelle: 'Autres libéralités imputées sur la quotité (donations hors part, legs)', montant: -c.liberalitesSurQuotite }] : []),
+  ];
 }
 
 function ligneBase(c: ContexteConjoint): LigneEtape[] {

@@ -263,4 +263,58 @@ describe('Droits du conjoint — C. civ. art. 758-5 et 758-6', () => {
     expect(ligne(res, 'A').valeurPleinePropriete).toBe(e(60_000));
     expect(ligne(res, 'A').valeurNueProprieteNominale).toBe(e(300_000));
   });
+
+  it('legs de la quotité à un tiers : le 1/4 du conjoint ne peut entamer la réserve (art. 758-5 al. 2)', () => {
+    /* 1 enfant, 400 000 € ; QD 200 000 € léguée à un ami → plus rien de disponible : conjoint 0, enfant 200 000 €. */
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.famille.enfants = [enfant('A')];
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: false }];
+        s.patrimoine.biensPropres = 400_000;
+        s.defunt.testament = true;
+        s.legs = [legs('Ami', { type: 'quotite_disponible' })];
+        s.optionConjoint = 'quart_pp';
+      }),
+    );
+    expect(ligne(res, 'Ami').valeurLegs).toBe(e(200_000));
+    expect(ligne(res, 'Conjoint').valeurRecue).toBe(0);
+    expect(ligne(res, 'A').valeurRecue).toBe(e(200_000));
+    expect(res.alertes.some((a) => a.code === 'droits_conjoint_reduits_reserve')).toBe(true);
+  });
+
+  it('donation au dernier vivant (quotité en pleine propriété) après une donation hors part qui l’épuise', () => {
+    /* Actif 100 000 € + donation hors part de 100 000 € à un tiers : masse 200 000 €, QD 100 000 € déjà consommée. */
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.defunt.donationDernierVivant = true;
+        s.famille.enfants = [enfant('A')];
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: false }];
+        s.patrimoine.biensPropres = 100_000;
+        s.donations = [donation('Ami', 100_000, '2020-01-01', 'hors_part')];
+        s.optionConjoint = 'quotite_disponible_pp';
+      }),
+    );
+    expect(ligne(res, 'Conjoint').valeurRecue).toBe(0);
+    expect(ligne(res, 'A').valeurRecue).toBe(e(100_000));
+  });
+
+  it('donation au dernier vivant et legs de la quotité à un tiers : réserve de l’enfant préservée', () => {
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.defunt.donationDernierVivant = true;
+        s.defunt.testament = true;
+        s.famille.enfants = [enfant('A')];
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: false }];
+        s.patrimoine.biensPropres = 400_000;
+        s.legs = [legs('Ami', { type: 'quotite_disponible' })];
+        s.optionConjoint = 'quotite_disponible_pp';
+      }),
+    );
+    expect(ligne(res, 'Ami').valeurLegs).toBe(e(200_000));
+    expect(ligne(res, 'Conjoint').valeurRecue).toBe(0);
+    expect(ligne(res, 'A').valeurRecue).toBe(e(200_000));
+  });
 });

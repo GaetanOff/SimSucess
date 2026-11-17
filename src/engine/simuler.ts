@@ -84,7 +84,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
         niveau: 'info',
         code: 'cumul_legs_conjoint',
         message:
-          'Les legs sont prélevés avant la dévolution légale ; les droits du conjoint sont calculés sur le solde. Le respect du disponible spécial entre époux (art. 1094-1) en présence de legs à des tiers n’est pas vérifié.',
+          'Les legs sont prélevés avant la dévolution légale : les droits du conjoint s’exercent sur le solde et ses droits en pleine propriété sont limités à la quotité disponible restante. Avec une donation au dernier vivant, les legs sont supposés s’exécuter en priorité.',
         articles: ['C. civ. art. 758-5', 'C. civ. art. 1094-1'],
         etape: 'options',
       });
@@ -123,6 +123,10 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
           liberalitesConjoint: (legsParBeneficiaire.get(conjoint.id) ?? 0) + somme(input.donations.filter((d) => d.beneficiaireId === conjoint.id).map((d) => euros(d.montant))),
           legsConjoint: legsParBeneficiaire.get(conjoint.id) ?? 0,
           tauxUs: tauxUsufruit(conjoint.age, bareme),
+          masseDeCalcul: res.reserve.masseDeCalcul,
+          quotiteDisponible: res.reserve.quotiteDisponible,
+          liberalitesSurQuotite: res.reserve.liberalitesImputeesSurQuotite + res.reserve.legsRetenus,
+          legsAutres: res.reserve.legsRetenus - (legsParBeneficiaire.get(conjoint.id) ?? 0),
           bareme,
         })
       : null;
