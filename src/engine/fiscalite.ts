@@ -2,6 +2,7 @@ import type { Bareme, Tranche } from './config/bareme-2026';
 import type { Fiche } from './annuaire';
 import { appliquerFraction, appliquerTaux, arrondiEuro, euros, somme, type Cents } from './money';
 import type { PartSouche } from './souches';
+import type { Fraction } from './fraction';
 import type { CategorieFiscale, DetailTranche, FrereSoeur } from './types';
 
 export interface ProfilFiscal {
@@ -99,10 +100,10 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
           categorie: 'ligne_directe',
           tarif: t.ligneDirecte,
           libelleTarif: 'Ligne directe',
-          abattement: appliquerFraction(euros(ab.ligneDirecte), partRepresentant),
+          abattement: fractionAbattement(ab.ligneDirecte, partRepresentant, bareme),
           abattementCommun: 0,
           abattementDonations: abattementDonationDescendant(fiche, bareme),
-          abattementRepresente: appliquerFraction(euros(ab.ligneDirecte), partRepresentant),
+          abattementRepresente: fractionAbattement(ab.ligneDirecte, partRepresentant, bareme),
           libelleAbattement: `Abattement de l’enfant représenté, divisé (${partRepresentant.toString()})`,
           exonere: false,
           motifExoneration: null,
@@ -150,11 +151,11 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
           categorie: 'freres_soeurs',
           tarif: t.freresSoeurs,
           libelleTarif: 'Frères et sœurs (par représentation)',
-          abattement: appliquerFraction(euros(ab.freresSoeurs), partRepresentant),
+          abattement: fractionAbattement(ab.freresSoeurs, partRepresentant, bareme),
           abattementCommun: 0,
           // Les donations reçues par un neveu ont utilisé son abattement personnel de l'art. 779 V.
           abattementDonations: fiche.role === 'neveu_niece' ? euros(ab.neveuxNieces) : 0,
-          abattementRepresente: appliquerFraction(euros(ab.freresSoeurs), partRepresentant),
+          abattementRepresente: fractionAbattement(ab.freresSoeurs, partRepresentant, bareme),
           libelleAbattement: `Abattement du frère / de la sœur représenté(e), divisé (${partRepresentant.toString()})`,
           exonere: false,
           motifExoneration: null,
@@ -205,6 +206,14 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
     profil.articles.push('CGI art. 779 II');
   }
   return profil;
+}
+
+/**
+ * Fraction de l'abattement du représenté revenant à un représentant (CGI art. 779 I et IV). Si elle est
+ * inférieure à l'abattement de l'art. 788 IV, c'est ce dernier qui s'applique (BOI-ENR-DMTG-10-50-20 § 220).
+ */
+function fractionAbattement(montant: number, part: Fraction, bareme: Bareme): Cents {
+  return Math.max(appliquerFraction(euros(montant), part), euros(bareme.abattements.defaut));
 }
 
 /** Abattement propre aux donations reçues par un petit-enfant (790 B) ou un arrière-petit-enfant (790 D). */

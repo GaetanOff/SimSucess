@@ -175,6 +175,20 @@ describe('Abattements particuliers et exonérations', () => {
     expect(ligne(res, 'Cousin').droits).toBe(e(5_500));
   });
 
+  it('représentant dont la fraction d’abattement est inférieure à 1 594 € : 1 594 € (BOI-ENR-DMTG-10-50-20 § 220)', () => {
+    /* Frère vivant + sœur prédécédée laissant 10 enfants : 15 932 / 10 = 1 593,20 € < 1 594 €. */
+    const res = simuler(
+      situation((s) => {
+        s.famille.freresSoeurs = [
+          frereSoeur('Frere'),
+          frereSoeur('Soeur', { vivant: false, descendants: Array.from({ length: 10 }, (_, i) => descendant(`N${i}`)) }),
+        ];
+        s.patrimoine.biensPropres = 400_000;
+      }),
+    );
+    expect(ligne(res, 'N0').abattementLegal).toBe(e(1_594));
+  });
+
   it('tiers handicapé : 159 325 € sans cumul avec l’abattement de 1 594 € (BOI-ENR-DMTG-10-50-20 § 190)', () => {
     /* Legs de 200 000 € ; (200 000 − 159 325) × 60 % = 24 405 €. */
     const res = simuler(
