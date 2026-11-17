@@ -67,7 +67,7 @@ sont arrondis à l’euro à la fin.
 
 | # | Sujet | Traitement |
 |---|---|---|
-| A | Testament | Legs de la quotité disponible, d’une fraction de l’actif net ou d’une somme. Prélevés avant la dévolution légale, réduits au marc l’euro s’ils dépassent la quotité disponible restante (art. 926). |
+| A | Testament | Legs de la quotité disponible, d’une fraction de l’actif net ou d’une somme. Prélevés avant la dévolution légale, réduits au marc l’euro s’ils dépassent la quotité disponible restante (art. 926). Sans descendant, la réserve du conjoint (art. 914-1) lui est garantie avant toute part des père et mère. |
 | B | Donation au dernier vivant | Options de l’art. 1094-1 (usufruit total, 1/4 PP + 3/4 US, quotité disponible en PP) ; sans descendant, totalité au conjoint. |
 | C | Rapport civil | Donations en avancement de part rapportées en moins prenant, entre descendants, à leur montant nominal. Toutes les donations entrent dans la masse de calcul (art. 922). |
 | D | Ordres 3 et 4 | Grands-parents avec fente (art. 746-748) et art. 738-1 ; collatéraux ordinaires « non gérés ». |

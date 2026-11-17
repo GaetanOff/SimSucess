@@ -26,6 +26,8 @@ export interface ContexteConjoint {
   liberalitesSurQuotite: Cents;
   /** Legs retenus au profit d'autres personnes que le conjoint. */
   legsAutres: Cents;
+  /** Réserve globale (celle du conjoint, art. 914-1, en l'absence de descendant). */
+  reserveGlobale: Cents;
   bareme: Bareme;
 }
 
@@ -126,6 +128,14 @@ export function repartirAvecConjoint(c: ContexteConjoint): RepartitionConjoint |
     const droit = appliquerFraction(baseLegale, q.pp);
     lignes.push(...ligneBase(c), { libelle: `Droit légal : ${q.pp.toString()} en pleine propriété`, montant: droit });
     pp = Math.min(complement(droit, lib, lignes, articles), M);
+    // Sans descendant, le conjoint est réservataire (art. 914-1) ; les père et mère ne le sont plus.
+    // Les libéralités qu'il a reçues s'imputent sur sa réserve.
+    const reserveDue = Math.min(M, Math.max(0, c.reserveGlobale - lib));
+    if (reserveDue > pp) {
+      articles.push('C. civ. art. 914-1');
+      lignes.push({ libelle: 'Réserve du conjoint restant due (art. 914-1)', montant: reserveDue });
+      pp = reserveDue;
+    }
     us = 0;
     const vivants = [...dev.quotes.keys()].filter((id) => id !== c.conjointId);
     const parts = repartirEgal(M - pp, vivants.length);

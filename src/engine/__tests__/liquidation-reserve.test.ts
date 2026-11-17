@@ -317,4 +317,38 @@ describe('Droits du conjoint — C. civ. art. 758-5 et 758-6', () => {
     expect(ligne(res, 'Conjoint').valeurRecue).toBe(0);
     expect(ligne(res, 'A').valeurRecue).toBe(e(200_000));
   });
+
+  it('legs universel en présence des père et mère : la réserve du conjoint lui revient en entier (art. 914-1)', () => {
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.famille.pere.vivant = true;
+        s.famille.mere.vivant = true;
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: false }];
+        s.patrimoine.biensPropres = 400_000;
+        s.defunt.testament = true;
+        s.legs = [legs('Ami', { type: 'fraction', numerateur: 1, denominateur: 1 })];
+      }),
+    );
+    expect(ligne(res, 'Ami').valeurLegs).toBe(e(300_000));
+    expect(ligne(res, 'Conjoint').valeurRecue).toBe(e(100_000));
+    expect(ligne(res, 'pere').valeurRecue).toBe(0);
+    expect(ligne(res, 'mere').valeurRecue).toBe(0);
+  });
+
+  it('donation hors part à un tiers : le conjoint reçoit au moins sa réserve, avant les parents (art. 914-1)', () => {
+    /* Actif 100 000 € + donation de 300 000 € à un ami : réserve du conjoint 1/4 × 400 000 = 100 000 € = tout l'actif. */
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.famille.pere.vivant = true;
+        s.famille.mere.vivant = true;
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: false }];
+        s.patrimoine.biensPropres = 100_000;
+        s.donations = [donation('Ami', 300_000, '2020-01-01', 'hors_part')];
+      }),
+    );
+    expect(ligne(res, 'Conjoint').valeurRecue).toBe(e(100_000));
+    expect(ligne(res, 'pere').valeurRecue).toBe(0);
+  });
 });

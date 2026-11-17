@@ -127,6 +127,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
           quotiteDisponible: res.reserve.quotiteDisponible,
           liberalitesSurQuotite: res.reserve.liberalitesImputeesSurQuotite + res.reserve.legsRetenus,
           legsAutres: res.reserve.legsRetenus - (legsParBeneficiaire.get(conjoint.id) ?? 0),
+          reserveGlobale: res.reserve.reserveGlobale,
           bareme,
         })
       : null;
