@@ -127,9 +127,6 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
     }
     if (totalFractions > 1 + 1e-9) erreur('options', 'legs_fractions_total', 'La somme des legs en fraction dépasse la totalité de la succession.');
     if (nbQuotite > 1) erreur('options', 'legs_quotite_multiple', 'La quotité disponible ne peut être léguée qu’une fois (utiliser des fractions pour la partager).');
-    if (input.legs.some((l) => annuaire.get(l.beneficiaireId)?.role === 'conjoint') && marie) {
-      info('options', 'legs_conjoint', 'Legs au conjoint : il s’ajoute ici à ses droits légaux ; l’imputation de l’article 758-6 n’est pas vérifiée.');
-    }
   }
 
   return alertes;

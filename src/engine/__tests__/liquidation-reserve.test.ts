@@ -208,4 +208,59 @@ describe('Droits du conjoint — C. civ. art. 758-5 et 758-6', () => {
     expect(ligne(res, 'B').valeurPleinePropriete).toBe(e(187_500));
     expect(res.etapes.some((x) => x.id === 'conjoint')).toBe(true);
   });
+
+  it('legs de la quotité disponible au conjoint : il absorbe le 1/4 légal (art. 758-6)', () => {
+    /* 2 enfants, 600 000 € ; legs de la QD (200 000 €) au conjoint ; droit légal 150 000 € < legs → aucun complément. */
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.famille.enfants = [enfant('A'), enfant('B')];
+        s.patrimoine.biensPropres = 600_000;
+        s.defunt.testament = true;
+        s.legs = [legs('Conjoint', { type: 'quotite_disponible' })];
+        s.optionConjoint = 'quart_pp';
+      }),
+    );
+    const c = ligne(res, 'Conjoint');
+    expect(c.valeurLegs).toBe(e(200_000));
+    expect(c.valeurPleinePropriete).toBe(0);
+    expect(ligne(res, 'A').valeurRecue).toBe(e(200_000));
+    expect(res.alertes.some((a) => a.code === 'imputation_liberalites_conjoint')).toBe(true);
+  });
+
+  it('legs inférieur au 1/4 légal : complément dû au conjoint (art. 758-6)', () => {
+    /* 600 000 € ; legs de 50 000 € au conjoint ; droit 150 000 € → complément 100 000 € ; enfants (550 000 − 100 000) / 2. */
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.famille.enfants = [enfant('A'), enfant('B')];
+        s.patrimoine.biensPropres = 600_000;
+        s.defunt.testament = true;
+        s.legs = [legs('Conjoint', { type: 'montant', montant: 50_000 })];
+        s.optionConjoint = 'quart_pp';
+      }),
+    );
+    expect(ligne(res, 'Conjoint').valeurPleinePropriete).toBe(e(100_000));
+    expect(ligne(res, 'A').valeurRecue).toBe(e(225_000));
+  });
+
+  it('option usufruit et legs au conjoint : imputation en valeur (art. 758-6 et 669)', () => {
+    /*
+     * 1 enfant, 400 000 €, conjoint de 70 ans (usufruit 40 %), legs de 40 000 € au conjoint.
+     * Droit : 40 % × 400 000 = 160 000 € ; complément 120 000 € → usufruit sur 300 000 € des 360 000 € restants.
+     */
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 70);
+        s.famille.enfants = [enfant('A')];
+        s.patrimoine.biensPropres = 400_000;
+        s.defunt.testament = true;
+        s.legs = [legs('Conjoint', { type: 'montant', montant: 40_000 })];
+        s.optionConjoint = 'usufruit_total';
+      }),
+    );
+    expect(ligne(res, 'Conjoint').valeurUsufruitNominale).toBe(e(300_000));
+    expect(ligne(res, 'A').valeurPleinePropriete).toBe(e(60_000));
+    expect(ligne(res, 'A').valeurNueProprieteNominale).toBe(e(300_000));
+  });
 });

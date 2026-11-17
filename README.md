@@ -83,7 +83,7 @@ sont arrondis à l’euro à la fin.
 ## Limites connues et simplifications
 
 **Civil**
-- L’imputation des libéralités reçues par le conjoint (art. 758-6) n’est pas vérifiée.
+- Imputation des libéralités reçues par le conjoint (art. 758-6) : en option usufruit, l’usufruit est valorisé au barème fiscal de l’art. 669 (approximation de la valeur civile).
 - Rapport : entre descendants uniquement, valeur nominale sans réévaluation au jour du partage (art. 860). Une donation excédant la part du donataire est signalée, mais l’indemnité de rapport n’est pas calculée.
 - Réduction des libéralités : seuls les legs sont réduits (proportionnellement). La réduction des donations (ordre chronologique, art. 923) est seulement signalée. L’imputation fine des libéralités sur la réserve individuelle n’est pas faite.
 - Legs et droits du conjoint : le respect du disponible spécial entre époux en présence de legs à des tiers n’est pas vérifié.

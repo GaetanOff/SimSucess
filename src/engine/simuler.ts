@@ -114,7 +114,17 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
   const donationsRapportables = somme(input.donations.filter((d) => estRapportable(d.beneficiaireId, d.nature)).map((d) => euros(d.montant)));
   const rc =
     marie && conjoint
-      ? repartirAvecConjoint({ dev, conjointId: conjoint.id, masseDevolue, actifNet, donationsRapportables, bareme })
+      ? repartirAvecConjoint({
+          dev,
+          conjointId: conjoint.id,
+          masseDevolue,
+          actifNet,
+          donationsRapportables,
+          liberalitesConjoint: (legsParBeneficiaire.get(conjoint.id) ?? 0) + somme(input.donations.filter((d) => d.beneficiaireId === conjoint.id).map((d) => euros(d.montant))),
+          legsConjoint: legsParBeneficiaire.get(conjoint.id) ?? 0,
+          tauxUs: tauxUsufruit(conjoint.age, bareme),
+          bareme,
+        })
       : null;
   if (rc && conjoint) {
     valeurs.set(conjoint.id, { pp: rc.conjoint.pp, us: rc.conjoint.us, np: 0 });
