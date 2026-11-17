@@ -137,7 +137,12 @@ export function EtapePatrimoine({ input, maj, resultat }: { input: SimulationInp
                   valeur={d.montantExonere}
                   onChange={(v) => maj((s) => (s.donations[i]!.montantExonere = v))}
                 />
-                <ChampDate label="Date" valeur={d.date} onChange={(v) => maj((s) => (s.donations[i]!.date = v))} />
+                <ChampDate
+                  label="Date"
+                  aide="Acte notarié : date de signature. Acte sous seing privé ou don manuel : date d’enregistrement ou de déclaration."
+                  valeur={d.date}
+                  onChange={(v) => maj((s) => (s.donations[i]!.date = v))}
+                />
                 <Choix label="Nature" valeur={d.nature} options={NATURES} onChange={(v) => maj((s) => (s.donations[i]!.nature = v))} />
                 <Bouton variante="danger" onClick={() => maj((s) => s.donations.splice(i, 1))}>
                   Retirer
