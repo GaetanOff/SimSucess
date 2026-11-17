@@ -78,6 +78,18 @@ describe('Rappel fiscal — CGI art. 784', () => {
     expect(pe.droits).toBe(e(3_093));
   });
 
+  it('la part exonérée d’un don de sommes d’argent (art. 790 G) n’est pas rappelée', () => {
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A')];
+        s.patrimoine.biensPropres = 200_000;
+        s.donations = [{ ...donation('A', 50_000, '2020-01-01', 'hors_part'), montantExonere: 31_865 }];
+      }),
+    );
+    expect(ligne(res, 'A').donationsRappelees).toBe(e(18_135));
+    expect(ligne(res, 'A').abattementApplique).toBe(e(81_865));
+  });
+
   it('une donation de plus de 15 ans n’est pas rappelée', () => {
     const res = simuler(
       situation((s) => {

@@ -102,6 +102,7 @@ export function EtapePatrimoine({ input, maj, resultat }: { input: SimulationInp
                   id: nouvelId('don'),
                   beneficiaireId: beneficiaires[0]!.personne.id,
                   montant: 0,
+                  montantExonere: 0,
                   date: `${Number(s.dateDeces.slice(0, 4)) - 5}${s.dateDeces.slice(4)}`,
                   nature: 'avancement_de_part',
                 }),
@@ -119,7 +120,7 @@ export function EtapePatrimoine({ input, maj, resultat }: { input: SimulationInp
         ) : (
           <div className="flex flex-col gap-3">
             {input.donations.map((d, i) => (
-              <div key={d.id} className="grid grid-cols-1 items-end gap-3 rounded-md border border-trait bg-white p-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.4fr_auto]">
+              <div key={d.id} className="grid grid-cols-1 items-end gap-3 rounded-md border border-trait bg-white p-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.4fr_auto]">
                 <Choix
                   label="Bénéficiaire"
                   valeur={d.beneficiaireId}
@@ -130,6 +131,12 @@ export function EtapePatrimoine({ input, maj, resultat }: { input: SimulationInp
                   onChange={(v) => maj((s) => (s.donations[i]!.beneficiaireId = v))}
                 />
                 <ChampMontant label="Montant" valeur={d.montant} onChange={(v) => maj((s) => (s.donations[i]!.montant = v))} />
+                <ChampMontant
+                  label="Dont part exonérée"
+                  aide="Dons de sommes d’argent (art. 790 G), dons pour un logement (art. 790 A bis) : non rappelés."
+                  valeur={d.montantExonere}
+                  onChange={(v) => maj((s) => (s.donations[i]!.montantExonere = v))}
+                />
                 <ChampDate label="Date" valeur={d.date} onChange={(v) => maj((s) => (s.donations[i]!.date = v))} />
                 <Choix label="Nature" valeur={d.nature} options={NATURES} onChange={(v) => maj((s) => (s.donations[i]!.nature = v))} />
                 <Bouton variante="danger" onClick={() => maj((s) => s.donations.splice(i, 1))}>

@@ -97,6 +97,9 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
     const fiche = annuaire.get(d.beneficiaireId);
     if (!fiche) erreur('patrimoine', 'donation_beneficiaire', 'Une donation vise un bénéficiaire inexistant.');
     if (!estMontantValide(d.montant) || d.montant === 0) erreur('patrimoine', 'donation_montant', 'Le montant d’une donation doit être strictement positif.');
+    if (!estMontantValide(d.montantExonere) || d.montantExonere > d.montant) {
+      erreur('patrimoine', 'donation_exoneree', 'La part exonérée d’une donation doit être comprise entre 0 et son montant.');
+    }
     const date = parseDateIso(d.date);
     const deces = parseDateIso(input.dateDeces);
     if (!date) erreur('patrimoine', 'donation_date', 'La date d’une donation est invalide.');

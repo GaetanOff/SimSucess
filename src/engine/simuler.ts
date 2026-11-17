@@ -258,7 +258,8 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       somme(
         input.donations
           .filter((d) => d.beneficiaireId === beneficiaireId && estDansLeDelai(d.date, input.dateDeces, bareme.rappelFiscalAnnees))
-          .map((d) => euros(d.montant)),
+          // Les dons exonérés (CGI art. 790 G, 790 A bis) ne sont pas rappelés (BOI-ENR-DMTG-20-20-20).
+          .map((d) => euros(d.montant - Math.min(d.montantExonere, d.montant))),
       );
     const donationsPropres = donationsDans15Ans(id);
     // Les représentants supportent le rappel des donations faites au représenté, au prorata de leurs droits.

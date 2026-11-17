@@ -94,7 +94,8 @@ sont arrondis à l’euro à la fin.
 
 **Fiscal**
 - Le rappel des donations utilise le barème et les abattements actuels (pas ceux en vigueur au jour de chaque donation) ; chaque donation est réputée avoir utilisé l’abattement de sa catégorie (art. 779, 790 B ou 790 D), sans entamer celui de l’art. 788 IV, propre aux successions.
-- Non appliqués : réduction pour charges de famille (CGI art. 780), abattements spécifiques aux donations (petits-enfants, dons familiaux de sommes d’argent), exonérations particulières (victimes de guerre, etc.), régimes spéciaux (Dutreil, bois et forêts, monuments historiques…).
+- Les dons exonérés (dons familiaux de sommes d’argent, art. 790 G ; dons pour un logement, art. 790 A bis) se déclarent comme « part exonérée » d’une donation : ils ne sont pas rappelés.
+- Non appliqués : exonérations particulières (victimes de guerre, etc.), régimes spéciaux (Dutreil, bois et forêts, monuments historiques…). La réduction pour charges de famille (art. 780) est abrogée pour les successions ouvertes depuis le 1er janvier 2017.
 - Un petit-enfant ou un neveu gratifié sans venir par représentation reçoit l’abattement de 1 594 € (ou 7 967 € pour un neveu).
 
 **Hors périmètre V1** (message « non géré », calcul effectué sans en tenir compte) : assurance-vie, SCI, démembrements préexistants, successions internationales, adoption simple (traitée comme une filiation par le sang), pactes Dutreil.

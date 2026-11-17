@@ -53,7 +53,7 @@ export function conjoint(s: SimulationInput, statut: 'marie' | 'pacse' | 'concub
 }
 
 export function donation(beneficiaireId: string, montant: number, date: string, nature: Donation['nature'] = 'avancement_de_part'): Donation {
-  return { id: `don-${beneficiaireId}-${date}`, beneficiaireId, montant, date, nature };
+  return { id: `don-${beneficiaireId}-${date}`, beneficiaireId, montant, montantExonere: 0, date, nature };
 }
 
 export function legs(beneficiaireId: string, l: Partial<Legs> & Pick<Legs, 'type'>): Legs {

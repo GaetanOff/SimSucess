@@ -115,6 +115,11 @@ export interface Donation {
   beneficiaireId: Id;
   /** Montant en euros (valeur retenue, sans réévaluation). */
   montant: number;
+  /**
+   * Part exonérée et non rappelable fiscalement, en euros : don familial de sommes d'argent (CGI art. 790 G)
+   * ou don pour un logement neuf ou une rénovation énergétique (CGI art. 790 A bis). Prise en compte civilement.
+   */
+  montantExonere: number;
   /** Date ISO AAAA-MM-JJ. */
   date: string;
   nature: NatureDonation;
