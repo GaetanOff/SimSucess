@@ -61,6 +61,8 @@ export function MentionsLegales() {
 
 export function Confidentialite() {
   useTitre('Confidentialité', DESCRIPTIONS.confidentialite);
+  const { editeur } = MARQUE;
+  const contact = aCompleter(MARQUE.email) ? '[adresse de contact — à compléter]' : MARQUE.email;
   return (
     <>
       <EnTetePage surtitre="Informations légales" titre="Confidentialité et données personnelles">
@@ -68,34 +70,68 @@ export function Confidentialite() {
       </EnTetePage>
       <Section>
         <Prose>
-          <h2>Aucune transmission à un serveur</h2>
+          <h2>Responsable du traitement</h2>
+          <p>
+            {editeur.raisonSociale}, {editeur.siege}. Contact pour toute question relative à vos données : {contact}.
+          </p>
+
+          <h2>Données traitées</h2>
+          <h3>Simulations et espace client : uniquement dans votre navigateur</h3>
           <p>
             Le simulateur fonctionne entièrement dans votre navigateur. Les informations saisies (situation familiale, patrimoine, donations) et votre compte d’espace
-            client sont enregistrés dans le stockage local de votre navigateur (localStorage), sur votre appareil. Elles ne sont ni transmises, ni collectées, ni
-            analysées par l’éditeur.
+            client (nom, adresse e-mail, empreinte du mot de passe) sont enregistrés dans le stockage local de votre navigateur (localStorage), sur votre appareil.
+            Elles ne sont ni transmises, ni collectées, ni analysées par l’éditeur, qui n’y a pas accès.
           </p>
-          <h2>Votre compte</h2>
+          <h3>Messages envoyés depuis la page Contact</h3>
+          <p>
+            Le formulaire prépare un e-mail dans votre propre messagerie ; rien ne transite par le site. Si vous l’envoyez, votre nom, votre adresse e-mail et le
+            contenu du message sont utilisés uniquement pour vous répondre, sur le fondement de l’intérêt légitime de l’éditeur à traiter les demandes qui lui sont
+            adressées (RGPD, art. 6, 1, f). Ils sont conservés le temps nécessaire au traitement de la demande, puis au plus trois ans après le dernier échange.
+          </p>
+          <h3>Journaux techniques de l’hébergeur</h3>
+          <p>
+            Comme tout site, l’hébergeur enregistre des données de connexion (adresse IP, date, page demandée) pour assurer la sécurité du service. Elles sont
+            conservées par l’hébergeur dans la limite de ses obligations légales (un an au plus).
+          </p>
+
+          <h2>Destinataires</h2>
+          <p>Aucune donnée n’est vendue, cédée ni partagée. L’hébergeur n’intervient qu’en qualité de prestataire technique.</p>
+
+          <h2>Stockage local, cookies et mesure d’audience</h2>
+          <p>
+            Le site n’utilise ni cookie publicitaire ni outil de mesure d’audience. Le stockage local sert uniquement au fonctionnement du service que vous demandez
+            (session, dossiers) : strictement nécessaire, il n’est pas soumis à votre consentement (loi n° 78-17 du 6 janvier 1978, art. 82).
+          </p>
+
+          <h2>Sécurité de votre compte</h2>
           <ul>
-            <li>Le nom et l’adresse e-mail servent uniquement à identifier votre espace dans ce navigateur.</li>
             <li>Le mot de passe n’est jamais conservé en clair : seule une empreinte dérivée (PBKDF2) est stockée.</li>
             <li>
               Ce mécanisme ne protège pas contre une personne ayant accès à votre session sur l’appareil. N’utilisez pas l’espace client sur un ordinateur partagé.
             </li>
           </ul>
-          <h2>Cookies et mesure d’audience</h2>
-          <p>Le site ne dépose aucun cookie publicitaire et n’utilise aucun outil de mesure d’audience.</p>
-          <h2>Conserver ou supprimer vos données</h2>
+
+          <h2>Usage professionnel</h2>
+          <p>
+            Si vous saisissez des informations concernant vos clients, vous êtes responsable de ce traitement. Ces informations restent sur votre appareil : veillez
+            à sa sécurité et supprimez les dossiers dont vous n’avez plus besoin.
+          </p>
+
+          <h2>Vos droits</h2>
+          <p>
+            Vous disposez des droits d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité (RGPD, art. 15 à 21). Les données
+            stockées dans votre navigateur sont entièrement sous votre contrôle :
+          </p>
           <ul>
-            <li>Pour conserver un dossier ou le transférer sur un autre appareil, utilisez l’export de dossier (fichier).</li>
+            <li>Pour les conserver ou les transférer sur un autre appareil, utilisez l’export de dossier (fichier).</li>
             <li>
               Pour tout supprimer, ouvrez <Link to="/espace/profil">votre profil</Link> puis « Supprimer mon compte », ou effacez les données du site dans votre
               navigateur.
             </li>
           </ul>
-          <h2>Formulaire de contact</h2>
           <p>
-            Le formulaire prépare un e-mail dans votre propre messagerie ; les informations ne transitent par le site que si vous envoyez cet e-mail. Elles sont alors
-            utilisées uniquement pour vous répondre.
+            Pour les messages que vous nous avez adressés, écrivez à {contact}. Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une
+            réclamation à la CNIL (www.cnil.fr).
           </p>
           <p className="text-sm text-encre-3">Dernière mise à jour : {MARQUE.miseAJourMentions}.</p>
         </Prose>
