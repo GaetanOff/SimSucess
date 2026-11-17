@@ -26,6 +26,8 @@ export interface Devolution {
   quotes: Map<Id, Quote>;
   /** Informations de représentation (descendants et fratrie). */
   representation: Map<Id, PartSouche>;
+  /** Nombre de souches de la fratrie venant à la succession (0 hors du 2e ordre). */
+  nombreSouchesFratrie: number;
   /** Groupe des descendants, pour le rapport civil. */
   groupeDescendants: { souches: Souche[]; pp: Fraction; np: Fraction } | null;
   optionsConjoint: OptionConjoint[];
@@ -62,6 +64,7 @@ export function devoluer(params: {
   let optionRetenue: OptionConjoint | null = null;
   let groupeDescendants: Devolution['groupeDescendants'] = null;
   let ordre: Ordre;
+  let nombreSouchesFratrie = 0;
 
   const conjoint = famille.conjoint;
   const conjointHeritier = conjoint?.statut === 'marie' ? conjoint : null;
@@ -206,6 +209,7 @@ export function devoluer(params: {
       // Depuis la loi du 3 décembre 2001, demi-frères et demi-sœurs ont les mêmes droits que les germains :
       // partage par tête, ou par souche en cas de représentation (art. 752-2 et 753).
       representation = partagerParSouche(souchesFratrie, partFratrie);
+      nombreSouchesFratrie = souchesFratrie.length;
       for (const [id, part] of representation) quotes.set(id, quotePP(part.fraction));
       if (souchesFratrie.some((s) => !s.vivant)) articles.push('C. civ. art. 752-2', 'C. civ. art. 753');
       lignes.push({
@@ -266,7 +270,7 @@ export function devoluer(params: {
     }
   }
 
-  return { ordre, quotes, representation, groupeDescendants, optionsConjoint, optionRetenue, lignes, articles, alertes };
+  return { ordre, quotes, representation, nombreSouchesFratrie, groupeDescendants, optionsConjoint, optionRetenue, lignes, articles, alertes };
 }
 
 /**

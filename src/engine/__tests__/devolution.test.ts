@@ -243,6 +243,22 @@ describe('Parents, fratrie et ascendants', () => {
     expect(n.droits).toBe(e(27_722));
   });
 
+  it('neveux d’un frère unique prédécédé : taxés de leur chef, 55 % après 7 967 € (BOI-ENR-DMTG-10-50-80 § 330)', () => {
+    /* 200 000 € → 100 000 € par neveu ; (100 000 − 7 967) × 55 % = 50 618,15 → 50 618 €. */
+    const res = simuler(
+      situation((s) => {
+        s.famille.freresSoeurs = [frereSoeur('Frere', { vivant: false, descendants: [descendant('N1'), descendant('N2')] })];
+        s.patrimoine.biensPropres = 200_000;
+      }),
+    );
+    const n = ligne(res, 'N1');
+    expect(n.valeurRecue).toBe(e(100_000));
+    expect(n.categorieFiscale).toBe('neveux_nieces');
+    expect(n.abattementLegal).toBe(e(7_967));
+    expect(n.droits).toBe(e(50_618));
+    expect(res.alertes.some((a) => a.code === 'souche_unique_collaterale')).toBe(true);
+  });
+
   it('neveu légataire hors représentation : 55 % après 7 967 €', () => {
     /* Legs de 20 000 € ; base 12 033 € × 55 % = 6 618,15 → 6 618 €. */
     const res = simuler(

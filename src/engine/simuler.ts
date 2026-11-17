@@ -1,4 +1,4 @@
-import { construireAnnuaire } from './annuaire';
+import { construireAnnuaire, type Fiche } from './annuaire';
 import { BAREME_2026, type Bareme } from './config/bareme-2026';
 import { estDansLeDelai } from './dates';
 import { tauxUsufruit } from './demembrement';
@@ -10,7 +10,7 @@ import { appliquerFraction, euros, formatEuros, mulDiv, somme, type Cents } from
 import { verifierPerimetre } from './perimetre';
 import { repartirAvecRapport } from './rapport';
 import { calculerReserveEtLegs } from './reserve';
-import { construireSouches, membresDesSouches } from './souches';
+import { construireSouches, membresDesSouches, type PartSouche } from './souches';
 import type { Alerte, Etape, Id, LigneEtape, LigneHeritier, Resultat, SimulationInput } from './types';
 import { valider } from './validation';
 
@@ -189,6 +189,17 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     });
   }
 
+  if (dev.nombreSouchesFratrie === 1 && [...dev.representation.values()].some((p) => p.parRepresentation)) {
+    alertes.push({
+      niveau: 'info',
+      code: 'souche_unique_collaterale',
+      message:
+        'Les descendants d’un frère ou d’une sœur unique héritent civilement par représentation, mais l’administration fiscale n’admet pas la représentation en ligne collatérale en cas de souche unique : ils sont taxés de leur chef (neveux et nièces : 55 % après 7 967 €).',
+      articles: ['CGI art. 779 V', 'BOI-ENR-DMTG-10-50-80 § 330'],
+      etape: 'famille',
+    });
+  }
+
   // 7. Fiscalité par bénéficiaire
   const beneficiaires = [...annuaire.keys()].filter((id) => dev.quotes.has(id) || legsParBeneficiaire.has(id));
   const heritiers: LigneHeritier[] = [];
@@ -201,7 +212,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     const valeurNp = tauxNp ? appliquerFraction(v.np, tauxNp) : v.np;
     const valeurRecue = v.pp + valeurUs + valeurNp + valeurLegs;
 
-    const representation = dev.representation.get(id);
+    const representation = representationFiscale(dev, fiche, id);
     const profil = profilFiscal(fiche, representation, bareme);
     const donationsDans15Ans = (beneficiaireId: Id) =>
       somme(
@@ -303,6 +314,19 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     totalDroits,
     totalNet: somme(heritiers.map((h) => h.netPercu)),
   };
+}
+
+/**
+ * Représentation retenue au plan fiscal. En ligne directe, l'administration l'admet même pour une souche
+ * unique (petits-enfants d'un enfant unique prédécédé). En ligne collatérale, « aucune dérogation n'est
+ * admise » : les descendants d'un frère ou d'une sœur unique viennent fiscalement de leur chef
+ * (BOI-ENR-DMTG-10-50-80 § 330) — tarif et abattement personnels.
+ */
+function representationFiscale(dev: ReturnType<typeof devoluer>, fiche: Fiche, id: Id): PartSouche | undefined {
+  const part = dev.representation.get(id);
+  if (!part?.parRepresentation) return part;
+  const collateral = fiche.role === 'neveu_niece' || fiche.role === 'descendant_fratrie';
+  return collateral && dev.nombreSouchesFratrie < 2 ? undefined : part;
 }
 
 function resultatVide(alertes: Alerte[]): Resultat {

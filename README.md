@@ -74,7 +74,7 @@ sont arrondis à l’euro à la fin.
 | E | Demi-frères et demi-sœurs | Mêmes droits que les germains depuis la loi du 3 décembre 2001 : partage par tête, ou par souche en cas de représentation (art. 752-2, 753). |
 | F | Communauté universelle | Clause d’attribution intégrale optionnelle ; action en retranchement signalée. |
 | G | Séparation de biens, PACS, concubinage | Biens indivis à hauteur d’une quote-part saisie (50 % par défaut). |
-| H | Représentation (fiscal) | Les représentants se partagent l’abattement et supportent le rappel des donations du représenté ; les neveux représentants ont le tarif des frères et sœurs. |
+| H | Représentation (fiscal) | Les représentants se partagent l’abattement et supportent le rappel des donations du représenté ; les neveux représentants ont le tarif des frères et sœurs. En ligne collatérale, la représentation fiscale suppose plusieurs souches : les descendants d’un frère ou d’une sœur unique sont taxés de leur chef (BOI-ENR-DMTG-10-50-80 § 330). |
 | I | CGI art. 796-0 ter | Case à cocher par frère ou sœur. |
 | J | Frais funéraires | Déduits dans la limite de 1 500 €. |
 | K | Base du 1/4 du conjoint | 1/4 de la masse restant après legs (voir limites). |
@@ -96,7 +96,6 @@ sont arrondis à l’euro à la fin.
 **Fiscal**
 - Le rappel des donations utilise le barème et les abattements actuels (pas ceux en vigueur au jour de chaque donation).
 - Non appliqués : réduction pour charges de famille (CGI art. 780), abattements spécifiques aux donations (petits-enfants, dons familiaux de sommes d’argent), exonérations particulières (victimes de guerre, etc.), régimes spéciaux (Dutreil, bois et forêts, monuments historiques…).
-- Neveux et nièces venant par représentation : abattement de 15 932 € partagé et tarif des frères et sœurs (lecture de CGI art. 777 et 779 IV à confirmer).
 - Un petit-enfant ou un neveu gratifié sans venir par représentation reçoit l’abattement de 1 594 € (ou 7 967 € pour un neveu).
 
 **Hors périmètre V1** (message « non géré », calcul effectué sans en tenir compte) : assurance-vie, SCI, démembrements préexistants, successions internationales, adoption simple (traitée comme une filiation par le sang), pactes Dutreil.
