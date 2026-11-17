@@ -155,23 +155,41 @@ export function Avertissement() {
           </p>
           <h2>Barèmes</h2>
           <p>
-            Les abattements, barèmes et taux utilisés sont ceux du millésime {BAREME_2026.millesime}. Ils doivent être vérifiés au regard des textes en vigueur à la
-            date du décès.
+            Les abattements, barèmes et taux utilisés sont ceux du millésime {BAREME_2026.millesime}, vérifiés au regard des textes en vigueur et de la doctrine
+            administrative. Pour un décès survenu une autre année, un avertissement invite à vérifier les règles alors applicables.
           </p>
           <h2>Situations non traitées</h2>
           <ul>
             <li>Assurance-vie, parts de SCI, démembrements préexistants, successions internationales, adoption simple, pacte Dutreil.</li>
-            <li>Collatéraux ordinaires (oncles, tantes, cousins) en l’absence d’héritiers plus proches.</li>
-            <li>Renonciation d’un héritier, récompenses entre communauté et biens propres.</li>
+            <li>Collatéraux ordinaires (oncles, tantes, cousins) en l’absence d’héritiers plus proches, et dévolution à l’État.</li>
+            <li>Renonciation d’un héritier (la représentation n’est ouverte qu’en cas de prédécès), indignité successorale.</li>
+            <li>Récompenses entre la communauté et les biens propres, clauses particulières du contrat de mariage (préciput, partage inégal).</li>
+            <li>Régimes fiscaux particuliers : exonérations spécifiques, bois et forêts, monuments historiques…</li>
           </ul>
           <h2>Simplifications</h2>
           <ul>
-            <li>Les donations sont retenues pour leur montant déclaré, sans réévaluation au jour du partage.</li>
+            <li>Les donations sont retenues pour leur montant déclaré, sans réévaluation au jour du partage ni du décès.</li>
             <li>Le rapport civil n’est calculé qu’entre descendants.</li>
-            <li>Les legs excédant la quotité disponible sont réduits proportionnellement ; la réduction des donations est seulement signalée.</li>
-            <li>Les droits de retour, la créance d’aliments et les droits au logement du conjoint ne sont pas chiffrés.</li>
-            <li>Le rappel fiscal des donations utilise le barème actuel.</li>
-            <li>Les réductions de droits pour charges de famille ne sont pas appliquées.</li>
+            <li>
+              Les legs excédant la quotité disponible sont réduits proportionnellement ; la réduction des donations est seulement signalée, et l’imputation des
+              libéralités sur la réserve de chaque héritier n’est pas détaillée.
+            </li>
+            <li>
+              Les droits en pleine propriété du conjoint sont limités à la quotité disponible restante ; avec une donation au dernier vivant, les legs sont supposés
+              s’exécuter en priorité. L’usufruit est valorisé au barème fiscal (CGI art. 669), y compris pour l’imputation civile des libéralités reçues par le
+              conjoint.
+            </li>
+            <li>
+              Les droits de retour (parents, frères et sœurs), la créance d’aliments des ascendants, les droits au logement du conjoint et l’action en retranchement
+              sont signalés mais non chiffrés.
+            </li>
+            <li>
+              Le rappel fiscal des donations utilise le barème et les abattements actuels ; chaque donation est réputée avoir utilisé l’abattement de sa catégorie.
+            </li>
+            <li>
+              Neveu ou nièce venant par représentation et également légataire : la part légale et le legs sont taxés séparément, par analogie avec la doctrine
+              administrative sur l’assurance-vie (interprétation à confirmer).
+            </li>
           </ul>
           <p>
             L’éditeur ne saurait être tenu responsable d’une décision prise sur la seule base d’une simulation. Pour toute situation réelle, consultez un notaire.
