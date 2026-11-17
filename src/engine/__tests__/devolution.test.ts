@@ -259,6 +259,24 @@ describe('Parents, fratrie et ascendants', () => {
     expect(res.alertes.some((a) => a.code === 'souche_unique_collaterale')).toBe(true);
   });
 
+  it('neveu représentant et légataire : part légale au tarif des frères et sœurs, legs à 55 % (BOI-ENR-DMTG-10-50-80 § 320)', () => {
+    /*
+     * 300 000 € ; legs de 100 000 € à N1 ; reste 200 000 € : frère 100 000, N1 et N2 50 000 chacun.
+     * N1, part légale : 50 000 − 7 966 = 42 034 → 8 550,50 + 17 604 × 45 % = 16 472,30 → 16 472 €.
+     * N1, legs : 100 000 × 55 % (abattement épuisé) = 55 000 €. Total 71 472 €.
+     */
+    const res = simuler(
+      situation((s) => {
+        s.famille.freresSoeurs = [frereSoeur('Frere'), frereSoeur('Soeur', { vivant: false, descendants: [descendant('N1'), descendant('N2')] })];
+        s.patrimoine.biensPropres = 300_000;
+        s.defunt.testament = true;
+        s.legs = [legs('N1', { type: 'montant', montant: 100_000 })];
+      }),
+    );
+    expect(ligne(res, 'N1').droits).toBe(e(71_472));
+    expect(res.alertes.some((a) => a.code === 'representant_legataire')).toBe(true);
+  });
+
   it('neveu légataire hors représentation : 55 % après 7 967 €', () => {
     /* Legs de 20 000 € ; base 12 033 € × 55 % = 6 618,15 → 6 618 €. */
     const res = simuler(

@@ -98,6 +98,7 @@ sont arrondis à l’euro à la fin.
 - Les dons exonérés (dons familiaux de sommes d’argent, art. 790 G ; dons pour un logement, art. 790 A bis) se déclarent comme « part exonérée » d’une donation : ils ne sont pas rappelés.
 - Non appliqués : exonérations particulières (victimes de guerre, etc.), régimes spéciaux (Dutreil, bois et forêts, monuments historiques…). La réduction pour charges de famille (art. 780) est abrogée pour les successions ouvertes depuis le 1er janvier 2017.
 - Un petit-enfant ou un neveu gratifié sans venir par représentation reçoit l’abattement de 1 594 € (ou 7 967 € pour un neveu).
+- Neveu ou nièce venant par représentation et également légataire : double liquidation (part légale au tarif des frères et sœurs, legs au tarif personnel sous le reliquat d’abattement), par analogie avec la doctrine administrative sur l’assurance-vie (BOI-ENR-DMTG-10-50-80 § 320 et 390) — à confirmer.
 
 **Hors périmètre V1** (message « non géré », calcul effectué sans en tenir compte) : assurance-vie, SCI, démembrements préexistants, successions internationales, adoption simple (traitée comme une filiation par le sang), pactes Dutreil.
 
