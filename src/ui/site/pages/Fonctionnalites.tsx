@@ -10,7 +10,7 @@ const GROUPES: { titre: string; points: string[] }[] = [
       'Défunt marié, pacsé, en concubinage, célibataire, veuf ou divorcé',
       'Enfants communs ou issus d’une autre union',
       'Enfants prédécédés représentés par leurs descendants, sur plusieurs générations',
-      'Père et mère, frères et sœurs germains, consanguins ou utérins, neveux et nièces',
+      'Père et mère, frères et sœurs (demi-frères et demi-sœurs compris, à parts égales), neveux et nièces',
       'Grands-parents par branche paternelle et maternelle',
       'Légataires extérieurs à la famille',
     ],

@@ -126,8 +126,8 @@ export const ARTICLES: Article[] = [
         </p>
         <h2>Les demi-frères et demi-sœurs</h2>
         <p>
-          Si les frères et sœurs ne sont pas tous issus des mêmes parents, leur part est divisée par moitié entre la ligne paternelle et la ligne maternelle : les
-          frères et sœurs « germains » (mêmes père et mère) prennent part dans les deux lignes, les demi-frères et demi-sœurs dans leur seule ligne.
+          Depuis la loi du 3 décembre 2001, les demi-frères et demi-sœurs (issus du même père ou de la même mère seulement) ont exactement les mêmes droits
+          que les frères et sœurs « germains » (mêmes père et mère) : la part de la fratrie est partagée à égalité entre tous, par souche en cas de représentation.
         </p>
         <Encadre titre="À retenir">
           <p>Le partenaire de PACS et le concubin ne sont pas héritiers : sans testament, ils ne reçoivent rien.</p>

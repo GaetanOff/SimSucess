@@ -38,7 +38,11 @@ export interface Enfant extends Descendant {
   commun: boolean;
 }
 
-/** Germain : mêmes père et mère ; consanguin : même père ; utérin : même mère (C. civ. art. 752-2). */
+/**
+ * Germain : mêmes père et mère ; consanguin : même père ; utérin : même mère.
+ * Sans effet sur la dévolution depuis la loi du 3 décembre 2001 (tous héritent à parts égales) ;
+ * l'information reste utile pour le droit de retour de la fratrie (C. civ. art. 757-3).
+ */
 export type Lignee = 'germain' | 'consanguin' | 'uterin';
 
 export interface FrereSoeur extends Descendant {

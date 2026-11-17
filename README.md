@@ -49,7 +49,7 @@ src/engine/                  moteur pur, sans React
   liquidation.ts             régime matrimonial, indivision, actif net
   reserve.ts                 masse de calcul, réserve, quotité disponible, legs
   devolution.ts              ordres d’héritiers, droits du conjoint
-  souches.ts                 représentation, partage par souche, demi-frères et demi-sœurs
+  souches.ts                 représentation, partage par souche
   rapport.ts                 rapport civil des donations entre descendants
   demembrement.ts            barème de l’usufruit (CGI art. 669)
   fiscalite.ts               profils fiscaux, barèmes progressifs, rappel des 15 ans
@@ -71,7 +71,7 @@ sont arrondis à l’euro à la fin.
 | B | Donation au dernier vivant | Options de l’art. 1094-1 (usufruit total, 1/4 PP + 3/4 US, quotité disponible en PP) ; sans descendant, totalité au conjoint. |
 | C | Rapport civil | Donations en avancement de part rapportées en moins prenant, entre descendants, à leur montant nominal. Toutes les donations entrent dans la masse de calcul (art. 922). |
 | D | Ordres 3 et 4 | Grands-parents avec fente (art. 746-748) et art. 738-1 ; collatéraux ordinaires « non gérés ». |
-| E | Demi-frères et demi-sœurs | Division par lignes (art. 752-2). |
+| E | Demi-frères et demi-sœurs | Mêmes droits que les germains depuis la loi du 3 décembre 2001 : partage par tête, ou par souche en cas de représentation (art. 752-2, 753). |
 | F | Communauté universelle | Clause d’attribution intégrale optionnelle ; action en retranchement signalée. |
 | G | Séparation de biens, PACS, concubinage | Biens indivis à hauteur d’une quote-part saisie (50 % par défaut). |
 | H | Représentation (fiscal) | Les représentants se partagent l’abattement et supportent le rappel des donations du représenté ; les neveux représentants ont le tarif des frères et sœurs. |

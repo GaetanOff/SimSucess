@@ -1,7 +1,7 @@
 import type { Bareme } from './config/bareme-2026';
 import { Fraction } from './fraction';
 import { fractionsReserve } from './reserve';
-import { construireSouches, partagerFratrie, partagerParSouche, type PartSouche, type Souche } from './souches';
+import { construireSouches, partagerParSouche, type PartSouche, type Souche } from './souches';
 import type { Alerte, Enfant, Famille, Id, LigneEtape, OptionConjoint, Quote } from './types';
 
 export const LIBELLES_OPTIONS: Record<OptionConjoint, string> = {
@@ -203,17 +203,17 @@ export function devoluer(params: {
       const partParent = Fraction.fromTuple(bareme.civil.parentEnConcoursAvecFratrie);
       for (const p of parents) quotes.set(p.id, quotePP(partParent));
       const partFratrie = Fraction.UN.moins(partParent.fois(parents.length));
-      const { parts, mixte } = partagerFratrie(souchesFratrie, partFratrie);
-      representation = parts;
-      for (const [id, part] of parts) quotes.set(id, quotePP(part.fraction));
-      if (mixte) articles.push('C. civ. art. 752-2');
+      // Depuis la loi du 3 décembre 2001, demi-frères et demi-sœurs ont les mêmes droits que les germains :
+      // partage par tête, ou par souche en cas de représentation (art. 752-2 et 753).
+      representation = partagerParSouche(souchesFratrie, partFratrie);
+      for (const [id, part] of representation) quotes.set(id, quotePP(part.fraction));
+      if (souchesFratrie.some((s) => !s.vivant)) articles.push('C. civ. art. 752-2', 'C. civ. art. 753');
       lignes.push({
         texte:
           (parents.length
             ? `${parents.length} parent(s) survivant(s) : ${partParent.toString()} chacun. `
             : 'Père et mère prédécédés. ') +
-          `Frères et sœurs (et leurs représentants) : ${partFratrie.toString()}` +
-          (mixte ? ', divisé par moitié entre lignes paternelle et maternelle (demi-frères / demi-sœurs).' : ', partagé par souche.'),
+          `Frères et sœurs (et leurs représentants) : ${partFratrie.toString()}, partagé par souche, sans distinguer germains, consanguins et utérins.`,
       });
     } else if (parents.length > 0) {
       ordre = 'parents';

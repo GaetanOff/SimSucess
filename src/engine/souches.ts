@@ -1,5 +1,5 @@
 import { Fraction } from './fraction';
-import type { Descendant, FrereSoeur, Id } from './types';
+import type { Descendant, Id } from './types';
 
 /**
  * Souche successorale : une personne vivante qui hérite de son chef, ou une personne prédécédée
@@ -52,7 +52,7 @@ export function membresDesSouches(souches: readonly Souche[], acc = new Set<Id>(
 /**
  * Partage par souche (C. civ. art. 753) : le pot est divisé également entre les souches, puis,
  * dans chaque souche représentée, également entre les sous-souches, récursivement.
- * Si `sortie` contient déjà un héritier (frère germain des deux lignes), les parts s'additionnent.
+ * Si `sortie` contient déjà un héritier, les parts s'additionnent.
  */
 export function partagerParSouche(
   souches: readonly Souche[],
@@ -94,32 +94,4 @@ function ajouter(
   const existant = sortie.get(id);
   if (existant) existant.fraction = existant.fraction.plus(fraction);
   else sortie.set(id, { fraction, teteSoucheId, partDansSouche, parRepresentation });
-}
-
-/**
- * Partage entre frères et sœurs (et leurs représentants) — C. civ. art. 752-2 :
- * s'ils ne sont pas tous issus des mêmes père et mère, la part est divisée par moitié entre
- * ligne paternelle et ligne maternelle ; les germains prennent part dans les deux lignes,
- * consanguins et utérins dans leur ligne seulement. S'il n'y a de frères et sœurs que d'un côté,
- * ils recueillent la totalité.
- */
-export function partagerFratrie(
-  souches: readonly Souche[],
-  pot: Fraction,
-): { parts: Map<Id, PartSouche>; mixte: boolean } {
-  const lignee = (s: Souche) => (s.personne as FrereSoeur).lignee;
-  const mixte = souches.some((s) => lignee(s) !== 'germain');
-  if (!mixte) return { parts: partagerParSouche(souches, pot), mixte };
-
-  const paternelle = souches.filter((s) => lignee(s) !== 'uterin');
-  const maternelle = souches.filter((s) => lignee(s) !== 'consanguin');
-  const parts = new Map<Id, PartSouche>();
-  if (paternelle.length > 0 && maternelle.length > 0) {
-    const moitie = pot.divisePar(2);
-    partagerParSouche(paternelle, moitie, parts);
-    partagerParSouche(maternelle, moitie, parts);
-  } else {
-    partagerParSouche(paternelle.length > 0 ? paternelle : maternelle, pot, parts);
-  }
-  return { parts, mixte };
 }

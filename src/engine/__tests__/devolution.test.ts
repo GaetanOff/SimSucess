@@ -192,18 +192,29 @@ describe('Parents, fratrie et ascendants', () => {
     expect(quotes(res)).toEqual({ pere: '1/4 en pleine propriété', F1: '3/4 en pleine propriété' });
   });
 
-  it('demi-frères et demi-sœurs : division par lignes (art. 752-2)', () => {
-    /* Germain : 1/4 (ligne paternelle) + 1/4 (ligne maternelle) = 1/2 ; consanguin 1/4 ; utérin 1/4. */
+  it('demi-frères et demi-sœurs : mêmes droits que les germains (loi du 3 décembre 2001)', () => {
+    /* Germain, consanguin et utérin : 1/3 chacun. */
     const res = simuler(
       situation((s) => {
         s.famille.freresSoeurs = [frereSoeur('G'), frereSoeur('C', { lignee: 'consanguin' }), frereSoeur('U', { lignee: 'uterin' })];
         s.patrimoine.biensPropres = 400_000;
       }),
     );
-    expect(quotes(res)).toEqual({ G: '1/2 en pleine propriété', C: '1/4 en pleine propriété', U: '1/4 en pleine propriété' });
+    expect(quotes(res)).toEqual({ G: '1/3 en pleine propriété', C: '1/3 en pleine propriété', U: '1/3 en pleine propriété' });
   });
 
-  it('frères et sœurs d’une seule ligne : ils recueillent la totalité', () => {
+  it('un germain et trois consanguins : 1/4 chacun', () => {
+    const res = simuler(
+      situation((s) => {
+        s.famille.freresSoeurs = [frereSoeur('G'), ...['C1', 'C2', 'C3'].map((n) => frereSoeur(n, { lignee: 'consanguin' }))];
+        s.patrimoine.biensPropres = 400_000;
+      }),
+    );
+    expect(ligne(res, 'G').valeurRecue).toBe(e(100_000));
+    expect(ligne(res, 'C1').valeurRecue).toBe(e(100_000));
+  });
+
+  it('demi-frères seuls : partage à égalité', () => {
     const res = simuler(
       situation((s) => {
         s.famille.freresSoeurs = [frereSoeur('C1', { lignee: 'consanguin' }), frereSoeur('C2', { lignee: 'consanguin' })];
