@@ -98,7 +98,7 @@ export function Simulateur({
       {etape === 'famille' && <EtapeFamille input={situation} maj={maj} />}
       {etape === 'patrimoine' && <EtapePatrimoine input={situation} maj={maj} resultat={resultat} />}
       {etape === 'options' && <EtapeOptions input={situation} maj={maj} resultat={resultat} hypotheses={hypotheses} setHypotheses={setHypotheses} />}
-      {etape === 'resultats' && <EtapeResultats input={situation} resultat={resultat} allerA={aller} />}
+      {etape === 'resultats' && <EtapeResultats input={situation} resultat={resultat} hypotheses={hypotheses} allerA={aller} />}
 
       {etape !== 'resultats' && (erreursEtape.length > 0 || alertesEtape.length > 0) && (
         <div className="mt-5">
