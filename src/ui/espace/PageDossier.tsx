@@ -163,7 +163,7 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
           <Link to={`/espace/comparer?a=${initial.id}`} className="inline-flex items-center rounded-md border border-trait-fort bg-white px-3.5 py-2 text-sm font-medium text-encre hover:bg-papier">
             Comparer
           </Link>
-          <Bouton onClick={() => telecharger(nomFichierExport(nom), exporterDossier(nom, situation))}>Exporter</Bouton>
+          <Bouton onClick={() => telecharger(nomFichierExport(nom), exporterDossier(nom, situation, hypotheses))}>Exporter</Bouton>
         </div>
       </div>
       <Simulateur situation={situation} setSituation={setSituation} hypotheses={hypotheses} setHypotheses={setHypotheses} />

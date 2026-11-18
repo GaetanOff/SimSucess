@@ -165,13 +165,28 @@ export function normaliserHypothesesSecondDeces(brut: unknown, situation?: Simul
 // ───────────── Fichier d'échange ─────────────
 
 export const FORMAT_FICHIER = 'simsuccess-dossier';
+/**
+ * Version du fichier. Les hypothèses du second décès (`hypothesesSecondDeces`) y ont été ajoutées sans
+ * changer de version : le champ est facultatif à la lecture, et une version antérieure de l'application
+ * qui ouvre un fichier récent l'ignore au lieu de refuser le fichier.
+ */
 export const VERSION_FICHIER = 1;
 
-export function exporterDossier(nom: string, situation: SimulationInput, maintenant = new Date()): string {
-  return JSON.stringify({ format: FORMAT_FICHIER, version: VERSION_FICHIER, exporteLe: maintenant.toISOString(), nom, situation }, null, 2);
+export function exporterDossier(
+  nom: string,
+  situation: SimulationInput,
+  hypothesesSecondDeces: HypothesesSecondDeces = hypothesesSecondDecesParDefaut(),
+  maintenant = new Date(),
+): string {
+  return JSON.stringify(
+    { format: FORMAT_FICHIER, version: VERSION_FICHIER, exporteLe: maintenant.toISOString(), nom, situation, hypothesesSecondDeces },
+    null,
+    2,
+  );
 }
 
-export function importerDossier(texte: string): { nom: string; situation: SimulationInput } {
+/** Lit un fichier exporté ; un fichier sans hypothèses du second décès (version antérieure) reçoit celles par défaut. */
+export function importerDossier(texte: string): { nom: string; situation: SimulationInput; hypothesesSecondDeces: HypothesesSecondDeces } {
   let brut: unknown;
   try {
     brut = JSON.parse(texte);
@@ -183,7 +198,8 @@ export function importerDossier(texte: string): { nom: string; situation: Simula
     throw new ErreurFormat('Ce dossier provient d’une version plus récente de l’application.');
   }
   const nom = chaine(brut.nom, '').trim() || 'Dossier importé';
-  return { nom, situation: normaliserSituation(brut.situation) };
+  const situation = normaliserSituation(brut.situation);
+  return { nom, situation, hypothesesSecondDeces: normaliserHypothesesSecondDeces(brut.hypothesesSecondDeces, situation) };
 }
 
 /** Nom de fichier sûr pour l'export (« Succession Dupont » → « succession-dupont.simsuccess.json »). */
