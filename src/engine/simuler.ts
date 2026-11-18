@@ -249,6 +249,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
           montant: v.pp + v.us + v.np,
         };
       }),
+      ...(dev.desherence ? [{ libelle: 'État — déshérence (C. civ. art. 539, 724 et 811)', montant: masseDevolue }] : []),
     ],
   });
 
@@ -455,6 +456,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
   }
 
   const totalDroits = somme(heritiers.map((h) => h.droits));
+  const partEtat = dev.desherence ? masseDevolue : 0;
   return {
     valide: true,
     alertes,
@@ -466,6 +468,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     optionConjointRetenue: dev.optionRetenue,
     tauxUsufruit: tauxUs,
     heritiers,
+    partEtat,
     totalDroits,
     totalNet: somme(heritiers.map((h) => h.netPercu)),
   };
@@ -508,6 +511,7 @@ function resultatVide(alertes: Alerte[]): Resultat {
     optionConjointRetenue: null,
     tauxUsufruit: null,
     heritiers: [],
+    partEtat: 0,
     totalDroits: 0,
     totalNet: 0,
   };

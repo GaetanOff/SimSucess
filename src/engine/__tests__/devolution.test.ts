@@ -360,9 +360,10 @@ describe('Parents, fratrie et ascendants', () => {
     expect(res.alertes.some((a) => a.code === 'droit_retour_parents')).toBe(true);
   });
 
-  it('aucun héritier des trois premiers ordres : hors périmètre', () => {
+  it('aucun héritier des quatre ordres : déshérence au profit de l’État', () => {
     const res = simuler(situation((s) => (s.patrimoine.biensPropres = 100_000)));
     expect(res.heritiers).toHaveLength(0);
-    expect(res.alertes.some((a) => a.code === 'collateraux_ordinaires' && a.niveau === 'hors_perimetre')).toBe(true);
+    expect(res.partEtat).toBe(e(100_000));
+    expect(res.alertes.some((a) => a.niveau === 'hors_perimetre')).toBe(false);
   });
 });

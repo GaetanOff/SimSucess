@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import {
+  collaterauxOrdinairesAppeles,
+  LIENS_COLLATERAUX,
   nouvelId,
   type Branche,
   type Descendant,
@@ -117,6 +119,11 @@ const LIGNEES: { valeur: Lignee; libelle: string }[] = [
   { valeur: 'uterin', libelle: 'Utérin (même mère)' },
 ];
 
+const LIENS_COLLAT = LIENS_COLLATERAUX.map((l) => ({
+  valeur: `${l.auteurCommun}-${l.depuis}`,
+  libelle: `${l.libelle} (${l.auteurCommun + l.depuis}e degré)`,
+}));
+
 const LIENS_TIERS: { valeur: LienTiers; libelle: string }[] = [
   { valeur: 'non_parent', libelle: 'Non-parent (ami, enfant du conjoint…)' },
   { valeur: 'parent_jusqu_au_4e_degre', libelle: 'Parent jusqu’au 4e degré (oncle, cousin germain…)' },
@@ -129,6 +136,8 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
   const marie = conjoint?.statut === 'marie';
   const libelleConjoint = { marie: 'Conjoint marié', pacse: 'Partenaire de PACS', concubin: 'Concubin(e)' };
   const afficherGrandsParents = !(famille.pere.vivant && famille.mere.vivant);
+  const collaterauxAppeles = collaterauxOrdinairesAppeles(famille);
+  const afficherCollateraux = collaterauxAppeles || famille.collateraux.length > 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -316,9 +325,85 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
         </Carte>
       )}
 
+      {afficherCollateraux && (
+        <Carte
+          titre="Oncles, tantes, cousins"
+          sousTitre={
+            collaterauxAppeles
+              ? 'Collatéraux ordinaires, jusqu’au 6e degré (C. civ. art. 745) : la succession se divise par moitié entre les branches paternelle et maternelle, et dans chaque branche le degré le plus proche l’emporte (art. 749 et 750). Sans eux, elle revient à l’État.'
+              : 'Ils ne viennent à la succession qu’à défaut de descendant, de conjoint marié, de père, mère, frère, sœur (ou descendant de ceux-ci) et d’ascendant : ils ne recevront ici que leurs legs.'
+          }
+          actions={
+            <Bouton
+              onClick={() =>
+                maj((s) =>
+                  s.famille.collateraux.push({
+                    id: nouvelId('col'),
+                    nom: `Collatéral ${s.famille.collateraux.length + 1}`,
+                    branche: 'paternelle',
+                    generationsAuteurCommun: 2,
+                    generationsDepuisAuteurCommun: 2,
+                    renonce: false,
+                    handicap: false,
+                  }),
+                )
+              }
+            >
+              + Ajouter un oncle, une tante, un cousin…
+            </Bouton>
+          }
+        >
+          {famille.collateraux.length === 0 ? (
+            <Vide>Aucun collatéral ordinaire déclaré : faute d’héritier, la succession revient à l’État (C. civ. art. 539 et 724).</Vide>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {famille.collateraux.map((c, i) => (
+                <div key={c.id} className="flex flex-col gap-2 rounded-md border border-trait bg-white p-3">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <ChampTexte label="Nom" valeur={c.nom} onChange={(v) => maj((s) => (s.famille.collateraux[i]!.nom = v))} className="min-w-44 flex-1" />
+                    <Choix
+                      label="Lien avec le défunt"
+                      valeur={`${c.generationsAuteurCommun}-${c.generationsDepuisAuteurCommun}`}
+                      options={LIENS_COLLAT}
+                      onChange={(v) =>
+                        maj((s) => {
+                          const [auteurCommun, depuis] = v.split('-').map(Number);
+                          s.famille.collateraux[i]!.generationsAuteurCommun = auteurCommun!;
+                          s.famille.collateraux[i]!.generationsDepuisAuteurCommun = depuis!;
+                        })
+                      }
+                    />
+                    <Segmente<Branche>
+                      valeur={c.branche}
+                      options={[
+                        { valeur: 'paternelle', libelle: 'Branche paternelle' },
+                        { valeur: 'maternelle', libelle: 'Branche maternelle' },
+                      ]}
+                      onChange={(v) => maj((s) => (s.famille.collateraux[i]!.branche = v))}
+                    />
+                    <Bouton variante="danger" onClick={() => maj((s) => s.famille.collateraux.splice(i, 1))}>
+                      Retirer
+                    </Bouton>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <Case
+                      label="Renonce à la succession"
+                      aide="Sa part accroît à ses cohéritiers ou passe au degré suivant (C. civ. art. 805) ; pas de représentation entre cousins."
+                      coche={c.renonce}
+                      onChange={(v) => maj((s) => (s.famille.collateraux[i]!.renonce = v))}
+                    />
+                    <Case label="Personne handicapée (CGI art. 779 II)" coche={c.handicap} onChange={(v) => maj((s) => (s.famille.collateraux[i]!.handicap = v))} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Carte>
+      )}
+
       <Carte
         titre="Autres bénéficiaires"
-        sousTitre="Légataires ou donataires hors de la famille saisie ci-dessus (ami, enfant du conjoint, cousin…)."
+        sousTitre="Légataires ou donataires hors de la famille saisie ci-dessus (ami, enfant du conjoint, parent éloigné…)."
         actions={
           <Bouton
             onClick={() =>

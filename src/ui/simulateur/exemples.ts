@@ -1,4 +1,4 @@
-import { situationVierge, type Descendant, type Enfant, type FrereSoeur, type SimulationInput } from '../../engine';
+import { situationVierge, type CollateralOrdinaire, type Descendant, type Enfant, type FrereSoeur, type SimulationInput } from '../../engine';
 
 const enfant = (id: string, nom: string, o: Partial<Enfant> = {}): Enfant => ({
   id,
@@ -20,6 +20,14 @@ const frere = (id: string, nom: string, o: Partial<FrereSoeur> = {}): FrereSoeur
   lignee: 'germain',
   exonerationCohabitation: false,
   descendants: [],
+  ...o,
+});
+
+const collateral = (id: string, nom: string, o: Pick<CollateralOrdinaire, 'branche' | 'generationsAuteurCommun' | 'generationsDepuisAuteurCommun'>): CollateralOrdinaire => ({
+  id,
+  nom,
+  renonce: false,
+  handicap: false,
   ...o,
 });
 
@@ -129,6 +137,19 @@ export const EXEMPLES: { id: string; titre: string; creer: () => SimulationInput
         s.patrimoine.biensPropres = 250_000;
         s.patrimoine.biensCommuns = 300_000;
         s.legs = [{ id: 'ex-legs', beneficiaireId: 'ex-conjoint', type: 'quotite_disponible', numerateur: 1, denominateur: 2, montant: 0 }];
+      }),
+  },
+  {
+    id: 'cousins-fente',
+    titre: 'Sans proche parent : un oncle paternel, deux cousins maternels',
+    creer: () =>
+      base((s) => {
+        s.famille.collateraux = [
+          collateral('ex-oncle', 'Henri', { branche: 'paternelle', generationsAuteurCommun: 2, generationsDepuisAuteurCommun: 1 }),
+          collateral('ex-cousin1', 'Inès', { branche: 'maternelle', generationsAuteurCommun: 2, generationsDepuisAuteurCommun: 2 }),
+          collateral('ex-cousin2', 'Jules', { branche: 'maternelle', generationsAuteurCommun: 2, generationsDepuisAuteurCommun: 2 }),
+        ];
+        s.patrimoine.biensPropres = 300_000;
       }),
   },
 ];

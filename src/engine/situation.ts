@@ -27,6 +27,7 @@ export function situationVierge(dateDeces = aujourdhuiIso()): SimulationInput {
       mere: { id: 'mere', nom: 'Mère', vivant: false, handicap: false },
       grandsParents: [],
       freresSoeurs: [],
+      collateraux: [],
       tiers: [],
     },
     patrimoine: { biensPropres: 0, biensCommuns: 0, dettesPropres: 0, dettesCommunes: 0, fraisFuneraires: 0, deduireForfaitFuneraire: true },

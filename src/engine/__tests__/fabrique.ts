@@ -1,6 +1,6 @@
 /** Aides à la construction de situations pour les tests. Les identifiants sont les noms. */
 import { situationVierge } from '../situation';
-import type { Descendant, Donation, Enfant, FrereSoeur, Legs, LigneHeritier, Lignee, Resultat, SimulationInput } from '../types';
+import type { Branche, CollateralOrdinaire, Descendant, Donation, Enfant, FrereSoeur, Legs, LigneHeritier, Lignee, Resultat, SimulationInput } from '../types';
 
 export const DATE_DECES = '2026-09-29';
 
@@ -47,6 +47,25 @@ export function frereSoeur(
     handicap: false,
     exonerationCohabitation: opts.exoneration ?? false,
     descendants: opts.descendants ?? [],
+  };
+}
+
+/** Collatéral ordinaire : `auteurCommun` = générations jusqu'à l'auteur commun, `depuis` = générations depuis celui-ci. */
+export function collateral(
+  nom: string,
+  branche: Branche,
+  auteurCommun: number,
+  depuis: number,
+  opts: { renonce?: boolean; handicap?: boolean } = {},
+): CollateralOrdinaire {
+  return {
+    id: nom,
+    nom,
+    branche,
+    generationsAuteurCommun: auteurCommun,
+    generationsDepuisAuteurCommun: depuis,
+    renonce: opts.renonce ?? false,
+    handicap: opts.handicap ?? false,
   };
 }
 

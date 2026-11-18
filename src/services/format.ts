@@ -2,6 +2,7 @@ import {
   nouvelId,
   situationVierge,
   type CasHorsPerimetre,
+  type CollateralOrdinaire,
   type Descendant,
   type Donation,
   type Enfant,
@@ -46,6 +47,9 @@ function descendant(o: Obj): Descendant {
     descendants: liste(o.descendants, descendant),
   };
 }
+
+/** Nombre entier de générations dans [min, max], sinon la valeur par défaut. */
+const generations = (v: unknown, min: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= min && v <= 20 ? v : d);
 
 export function normaliserSituation(brut: unknown): SimulationInput {
   if (!estObjet(brut) || !estObjet(brut.famille) || !estObjet(brut.patrimoine) || !estObjet(brut.defunt)) {
@@ -93,6 +97,18 @@ export function normaliserSituation(brut: unknown): SimulationInput {
           ...descendant(o),
           lignee: parmi(o.lignee, ['germain', 'consanguin', 'uterin'] as const, 'germain'),
           exonerationCohabitation: booleen(o.exonerationCohabitation, false),
+        }),
+      ),
+      collateraux: liste(
+        f.collateraux,
+        (o): CollateralOrdinaire => ({
+          id: id(o.id),
+          nom: chaine(o.nom, ''),
+          branche: parmi(o.branche, ['paternelle', 'maternelle'] as const, 'paternelle'),
+          generationsAuteurCommun: generations(o.generationsAuteurCommun, 2, 2),
+          generationsDepuisAuteurCommun: generations(o.generationsDepuisAuteurCommun, 1, 1),
+          renonce: booleen(o.renonce, false),
+          handicap: booleen(o.handicap, false),
         }),
       ),
       tiers: liste(

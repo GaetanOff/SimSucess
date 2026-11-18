@@ -1,8 +1,9 @@
 import type { Bareme } from './config/bareme-2026';
 import { Fraction } from './fraction';
 import { fractionsReserve } from './reserve';
+import { degreCollateral, libelleCollateral } from './annuaire';
 import { construireSouches, estRenoncant, partagerParSouche, type PartSouche, type Souche } from './souches';
-import type { Alerte, Descendant, Enfant, Famille, Id, LigneEtape, OptionConjoint, Quote } from './types';
+import type { Alerte, Branche, CollateralOrdinaire, Descendant, Enfant, Famille, Id, LigneEtape, OptionConjoint, Quote } from './types';
 
 export const LIBELLES_OPTIONS: Record<OptionConjoint, string> = {
   usufruit_total: 'Totalité en usufruit',
@@ -18,7 +19,8 @@ export type Ordre =
   | 'parents_et_fratrie'
   | 'parents'
   | 'ascendants_ordinaires'
-  | 'aucun';
+  | 'collateraux_ordinaires'
+  | 'desherence';
 
 export interface Devolution {
   ordre: Ordre;
@@ -28,6 +30,8 @@ export interface Devolution {
   representation: Map<Id, PartSouche>;
   /** Nombre de souches de la fratrie venant à la succession (0 hors du 2e ordre). */
   nombreSouchesFratrie: number;
+  /** Aucun héritier : la masse dévolue revient à l'État (C. civ. art. 539, 724 et 811). */
+  desherence: boolean;
   /** Groupe des descendants, pour le rapport civil. */
   groupeDescendants: { souches: Souche[]; pp: Fraction; np: Fraction } | null;
   optionsConjoint: OptionConjoint[];
@@ -65,6 +69,7 @@ export function devoluer(params: {
   let groupeDescendants: Devolution['groupeDescendants'] = null;
   let ordre: Ordre;
   let nombreSouchesFratrie = 0;
+  let desherence = false;
 
   const conjoint = famille.conjoint;
   const conjointHeritier = conjoint?.statut === 'marie' ? conjoint : null;
@@ -277,16 +282,44 @@ export function devoluer(params: {
             : 'Ascendants ordinaires d’une seule branche : ils recueillent toute la succession.',
       });
     } else {
-      ordre = 'aucun';
-      alertes.push({
-        niveau: 'hors_perimetre',
-        code: 'collateraux_ordinaires',
-        message:
-          'Aucun héritier des trois premiers ordres : la succession revient aux collatéraux ordinaires (oncles, tantes, cousins… jusqu’au 6e degré, art. 745) ou, à défaut, à l’État (art. 539, 724 et 811). Ce cas n’est pas géré par le simulateur.',
-        articles: ['C. civ. art. 745', 'C. civ. art. 539', 'C. civ. art. 811'],
-        etape: 'famille',
-      });
+      const collateraux = devoluerCollateraux(famille.collateraux, bareme);
+      if (collateraux.branches.length > 0) {
+        // ── 4e ordre : collatéraux ordinaires, fente (art. 745, 749 et 750) ──
+        ordre = 'collateraux_ordinaires';
+        articles.push('C. civ. art. 741', 'C. civ. art. 743', 'C. civ. art. 745', 'C. civ. art. 749', 'C. civ. art. 750');
+        for (const [id, part] of collateraux.parts) quotes.set(id, quotePP(part));
+        lignes.push(...collateraux.lignes);
+      } else {
+        // ── Déshérence : la succession revient à l'État (art. 539, 724 et 811) ──
+        ordre = 'desherence';
+        desherence = true;
+        articles.push('C. civ. art. 539', 'C. civ. art. 724', 'C. civ. art. 811');
+        if (collateraux.lignes.length) lignes.push(...collateraux.lignes);
+        lignes.push({
+          texte:
+            'Aucun héritier : ni descendant, ni conjoint marié, ni père ou mère, ni frère ou sœur ou descendant de ceux-ci, ni ascendant, ni collatéral jusqu’au 6e degré. Les biens dont le défunt n’a pas disposé par testament reviennent à l’État, qui doit demander l’envoi en possession au tribunal.',
+        });
+        alertes.push({
+          niveau: 'info',
+          code: 'desherence',
+          message:
+            'Faute d’héritier, la succession (après exécution des legs) est acquise à l’État : déshérence (C. civ. art. 539 et 724). L’État doit demander l’envoi en possession au tribunal judiciaire (art. 811) ; il n’acquitte pas de droits de succession.',
+          articles: ['C. civ. art. 539', 'C. civ. art. 724', 'C. civ. art. 811'],
+          etape: 'famille',
+        });
+      }
     }
+  }
+
+  if (ordre !== 'collateraux_ordinaires' && ordre !== 'desherence' && famille.collateraux.length > 0) {
+    alertes.push({
+      niveau: 'info',
+      code: 'collateraux_exclus',
+      message:
+        'Les oncles, tantes et cousins saisis ne viennent pas à la succession : un héritier d’un ordre préférable ou le conjoint marié les exclut (C. civ. art. 734 et 757-2). Ils ne reçoivent que les legs qui leur sont consentis.',
+      articles: ['C. civ. art. 734', 'C. civ. art. 757-2'],
+      etape: 'famille',
+    });
   }
 
   return {
@@ -294,6 +327,7 @@ export function devoluer(params: {
     quotes,
     representation,
     nombreSouchesFratrie,
+    desherence,
     groupeDescendants,
     optionsConjoint,
     optionRetenue,
@@ -341,6 +375,76 @@ function signalerRenonciations(
     articles: ['C. civ. art. 804', 'C. civ. art. 805', 'C. civ. art. 806', 'C. civ. art. 845'],
     etape: 'famille',
   });
+}
+
+interface DevolutionCollaterale {
+  branches: { branche: Branche; degre: number; heritiers: CollateralOrdinaire[] }[];
+  parts: Map<Id, Fraction>;
+  lignes: LigneEtape[];
+}
+
+/**
+ * Collatéraux ordinaires (4e ordre). La succession se divise par moitié entre les branches paternelle et
+ * maternelle (fente, C. civ. art. 749). Dans chaque branche succède, à l'exclusion de tout autre, le collatéral au
+ * degré le plus proche ; à degré égal, par tête ; à défaut de collatéral dans une branche, l'autre branche recueille
+ * tout (art. 750). Pas de représentation (art. 752-2) ; pas au-delà du 6e degré (art. 745).
+ */
+function devoluerCollateraux(collateraux: readonly CollateralOrdinaire[], bareme: Bareme): DevolutionCollaterale {
+  const lignes: LigneEtape[] = [];
+  const max = bareme.civil.degreMaxSuccessible;
+  const renoncants = collateraux.filter((c) => c.renonce);
+  const tropEloignes = collateraux.filter((c) => !c.renonce && degreCollateral(c) > max);
+  const successibles = collateraux.filter((c) => !c.renonce && degreCollateral(c) <= max);
+  if (renoncants.length) {
+    lignes.push({ texte: `Renonciation de ${renoncants.map((c) => c.nom).join(', ')} : leur part accroît à leurs cohéritiers ou passe au degré subséquent (art. 805).` });
+  }
+  if (tropEloignes.length) {
+    lignes.push({ texte: `${tropEloignes.map((c) => c.nom).join(', ')} : parent(s) au-delà du ${max}e degré, sans vocation successorale (art. 745).` });
+  }
+
+  const branches: DevolutionCollaterale['branches'] = [];
+  for (const branche of ['paternelle', 'maternelle'] as const) {
+    const membres = successibles.filter((c) => c.branche === branche);
+    if (membres.length === 0) continue;
+    const degre = Math.min(...membres.map(degreCollateral));
+    branches.push({ branche, degre, heritiers: membres.filter((c) => degreCollateral(c) === degre) });
+  }
+  const parts = new Map<Id, Fraction>();
+  if (branches.length === 0) return { branches, parts, lignes };
+
+  const partBranche = Fraction.of(1, branches.length);
+  lignes.push({
+    texte:
+      branches.length === 2
+        ? 'Collatéraux ordinaires (4e ordre) dans les deux branches : la succession est divisée par moitié entre la branche paternelle et la branche maternelle (fente, art. 749).'
+        : `Collatéraux ordinaires (4e ordre) dans la seule branche ${branches[0]!.branche} : elle recueille toute la succession (art. 750 al. 3).`,
+  });
+  for (const b of branches) {
+    const partTete = partBranche.divisePar(b.heritiers.length);
+    for (const c of b.heritiers) parts.set(c.id, partTete);
+    const exclus = successibles.filter((c) => c.branche === b.branche && degreCollateral(c) > b.degre);
+    lignes.push({
+      texte:
+        `Branche ${b.branche} : degré le plus proche ${b.degre}e — ${b.heritiers.map((c) => `${c.nom} (${libelleCollateral(c.generationsAuteurCommun, c.generationsDepuisAuteurCommun).toLowerCase()})`).join(', ')} : ${partTete.toString()}${b.heritiers.length > 1 ? ' chacun' : ''}` +
+        (exclus.length ? ` ; ${exclus.map((c) => c.nom).join(', ')}, à un degré plus éloigné, exclu(s) (art. 750 al. 1).` : '.'),
+    });
+  }
+  return { branches, parts, lignes };
+}
+
+/**
+ * Vrai si les collatéraux ordinaires sont appelés (4e ordre) : ni conjoint marié, ni descendant, ni père ou mère,
+ * ni frère ou sœur ou descendant de ceux-ci venant à la succession, ni ascendant ordinaire (C. civ. art. 734, 757-2).
+ */
+export function collaterauxOrdinairesAppeles(famille: Famille): boolean {
+  return (
+    famille.conjoint?.statut !== 'marie' &&
+    construireSouches(famille.enfants).length === 0 &&
+    !famille.pere.vivant &&
+    !famille.mere.vivant &&
+    construireSouches(famille.freresSoeurs).length === 0 &&
+    famille.grandsParents.length === 0
+  );
 }
 
 /**
