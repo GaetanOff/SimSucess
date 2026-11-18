@@ -39,6 +39,38 @@ describe('Simulateur', () => {
   });
 });
 
+describe('Renonciation, collatéraux et déshérence', () => {
+  it('marque un enfant renonçant et propose d’ajouter ses représentants', async () => {
+    render(<SimulateurControle initiale={exemple('veuf-2-enfants')} etape="famille" />);
+    const statuts = screen.getAllByRole('radio', { name: 'Renonçant(e)' });
+    await userEvent.click(statuts[1]!);
+    expect(statuts[1]!.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText(/Sans représentant, sa part accroît à ses cohéritiers/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Ajouter un représentant/ })).toBeTruthy();
+  });
+
+  it('affiche les collatéraux ordinaires à défaut d’héritier plus proche, puis la déshérence', async () => {
+    const vierge = exemple('cousins-fente');
+    vierge.famille.collateraux = [];
+    render(<SimulateurControle initiale={vierge} etape="famille" />);
+    expect(screen.getByText('Oncles, tantes, cousins')).toBeTruthy();
+    expect(screen.getByText(/la succession revient à l’État/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: /Ajouter un oncle, une tante, un cousin/ }));
+    expect(screen.getByLabelText('Lien avec le défunt')).toBeTruthy();
+    cleanup();
+
+    render(<SimulateurControle initiale={vierge} />);
+    expect(screen.getByText(/Déshérence :/)).toBeTruthy();
+  });
+
+  it('calcule la fente entre un oncle paternel et deux cousins maternels', () => {
+    render(<SimulateurControle initiale={exemple('cousins-fente')} />);
+    expect(screen.getAllByText('Henri').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Oncle / tante (branche paternelle)').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Inès').length).toBeGreaterThan(0);
+  });
+});
+
 describe('Champ montant', () => {
   it('transmet la valeur saisie et la reformate hors saisie', async () => {
     function Champ() {

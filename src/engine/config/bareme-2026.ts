@@ -62,6 +62,7 @@ export interface Bareme {
     readonly conjointAvecUnParent: QuotiteFraction;
     readonly parentEnConcoursAvecFratrie: QuotiteFraction;
     readonly partCommunauteConjoint: QuotiteFraction;
+    readonly degreMaxSuccessible: number;
   };
 }
 
@@ -143,5 +144,6 @@ export const BAREME_2026: Bareme = {
     conjointAvecUnParent: [3, 4], // C. civ. art. 757-1 al. 2
     parentEnConcoursAvecFratrie: [1, 4], // C. civ. art. 738 (1/4 par parent survivant)
     partCommunauteConjoint: [1, 2], // C. civ. art. 1475 (partage de la communauté par moitié)
+    degreMaxSuccessible: 6, // C. civ. art. 745 (les collatéraux ne succèdent pas au-delà du 6e degré)
   },
 };

@@ -1,5 +1,16 @@
 import type { ReactNode } from 'react';
-import { nouvelId, type Branche, type Descendant, type Enfant, type FrereSoeur, type Lignee, type LienTiers, type SimulationInput } from '../../../engine';
+import {
+  collaterauxOrdinairesAppeles,
+  LIENS_COLLATERAUX,
+  nouvelId,
+  type Branche,
+  type Descendant,
+  type Enfant,
+  type FrereSoeur,
+  type Lignee,
+  type LienTiers,
+  type SimulationInput,
+} from '../../../engine';
 import type { Maj } from '../etat';
 import { Bouton, Carte, Case, ChampAge, ChampTexte, Choix, Grille, Segmente, Vide } from '../../composants/ui';
 
@@ -11,13 +22,17 @@ function libelleNiveau(lignage: Lignage, niveau: number): string {
 }
 
 function nouveauDescendant(nom: string): Descendant {
-  return { id: nouvelId(), nom, vivant: true, handicap: false, descendants: [] };
+  return { id: nouvelId(), nom, vivant: true, renonce: false, handicap: false, descendants: [] };
 }
+
+type Statut = 'vivant' | 'predecede' | 'renoncant';
+
+const statutDe = (p: Descendant): Statut => (!p.vivant ? 'predecede' : p.renonce ? 'renoncant' : 'vivant');
 
 /**
  * Éditeur récursif d'une personne et de ses descendants.
- * Les descendants d'une personne prédécédée viennent par représentation ; ceux d'une personne vivante
- * ne peuvent être que légataires ou donataires.
+ * Les descendants d'une personne prédécédée ou renonçante viennent par représentation (C. civ. art. 754) ; ceux
+ * d'une personne vivante qui accepte ne peuvent être que légataires ou donataires.
  */
 function EditeurDescendant<T extends Descendant>({
   personne,
@@ -35,6 +50,8 @@ function EditeurDescendant<T extends Descendant>({
   complement?: ReactNode;
 }) {
   const libelleEnfant = libelleNiveau(lignage, niveau + 1);
+  const statut = statutDe(personne);
+  const represente = statut !== 'vivant';
   const ajouterEnfant = () =>
     onChange({ ...personne, descendants: [...personne.descendants, nouveauDescendant(`${libelleEnfant} ${personne.descendants.length + 1}`)] });
 
@@ -42,13 +59,14 @@ function EditeurDescendant<T extends Descendant>({
     <div className={`rounded-md border border-trait ${niveau === 1 ? 'bg-white' : 'bg-papier/60'} p-3`}>
       <div className="flex flex-wrap items-end gap-3">
         <ChampTexte label={libelleNiveau(lignage, niveau)} valeur={personne.nom} onChange={(nom) => onChange({ ...personne, nom })} className="min-w-44 flex-1" />
-        <Segmente
-          valeur={personne.vivant ? 'vivant' : 'predecede'}
+        <Segmente<Statut>
+          valeur={statut}
           options={[
             { valeur: 'vivant', libelle: 'Vivant(e)' },
             { valeur: 'predecede', libelle: 'Prédécédé(e)' },
+            { valeur: 'renoncant', libelle: 'Renonçant(e)' },
           ]}
-          onChange={(v) => onChange({ ...personne, vivant: v === 'vivant' })}
+          onChange={(v) => onChange({ ...personne, vivant: v !== 'predecede', renonce: v === 'renoncant' })}
         />
         {complement}
         <Bouton variante="danger" onClick={onSupprimer} title="Retirer cette personne">
@@ -57,15 +75,22 @@ function EditeurDescendant<T extends Descendant>({
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
         {personne.vivant && <Case label="Personne handicapée (CGI art. 779 II)" coche={personne.handicap} onChange={(handicap) => onChange({ ...personne, handicap })} />}
-        {!personne.vivant && personne.descendants.length === 0 && (
+        {statut === 'predecede' && personne.descendants.length === 0 && (
           <span className="text-xs text-avert">Sans descendant, cette personne n’est pas prise en compte (pas de représentation).</span>
+        )}
+        {statut === 'renoncant' && (
+          <span className="text-xs text-encre-3">
+            {personne.descendants.length === 0
+              ? 'Sans représentant, sa part accroît à ses cohéritiers ou passe au degré subséquent (C. civ. art. 805).'
+              : 'Ses descendants le représentent (C. civ. art. 754).'}
+          </span>
         )}
       </div>
 
       {personne.descendants.length > 0 && (
         <div className="mt-3 flex flex-col gap-2 border-l-2 border-trait-fort pl-3">
           <p className="text-xs font-medium uppercase tracking-wide text-encre-3">
-            {personne.vivant ? `Descendants de ${personne.nom} (légataires ou donataires uniquement)` : `Représentants de ${personne.nom}`}
+            {represente ? `Représentants de ${personne.nom}` : `Descendants de ${personne.nom} (légataires ou donataires uniquement)`}
           </p>
           {personne.descendants.map((d, i) => (
             <EditeurDescendant
@@ -81,7 +106,7 @@ function EditeurDescendant<T extends Descendant>({
       )}
       <div className="mt-2">
         <Bouton variante="discret" onClick={ajouterEnfant}>
-          + {personne.vivant ? `Ajouter un enfant de ${personne.nom || 'cette personne'}` : `Ajouter un représentant (${libelleEnfant.toLowerCase()})`}
+          + {represente ? `Ajouter un représentant (${libelleEnfant.toLowerCase()})` : `Ajouter un enfant de ${personne.nom || 'cette personne'}`}
         </Bouton>
       </div>
     </div>
@@ -93,6 +118,11 @@ const LIGNEES: { valeur: Lignee; libelle: string }[] = [
   { valeur: 'consanguin', libelle: 'Consanguin (même père)' },
   { valeur: 'uterin', libelle: 'Utérin (même mère)' },
 ];
+
+const LIENS_COLLAT = LIENS_COLLATERAUX.map((l) => ({
+  valeur: `${l.auteurCommun}-${l.depuis}`,
+  libelle: `${l.libelle} (${l.auteurCommun + l.depuis}e degré)`,
+}));
 
 const LIENS_TIERS: { valeur: LienTiers; libelle: string }[] = [
   { valeur: 'non_parent', libelle: 'Non-parent (ami, enfant du conjoint…)' },
@@ -106,6 +136,8 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
   const marie = conjoint?.statut === 'marie';
   const libelleConjoint = { marie: 'Conjoint marié', pacse: 'Partenaire de PACS', concubin: 'Concubin(e)' };
   const afficherGrandsParents = !(famille.pere.vivant && famille.mere.vivant);
+  const collaterauxAppeles = collaterauxOrdinairesAppeles(famille);
+  const afficherCollateraux = collaterauxAppeles || famille.collateraux.length > 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -136,7 +168,7 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
 
       <Carte
         titre="Enfants"
-        sousTitre="Indiquez les enfants prédécédés s’ils ont laissé des descendants : ceux-ci viennent par représentation."
+        sousTitre="Indiquez les enfants prédécédés ou renonçants s’ils ont des descendants : ceux-ci viennent par représentation (C. civ. art. 754)."
         actions={
           <Bouton
             onClick={() =>
@@ -201,7 +233,7 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
 
       <Carte
         titre="Frères et sœurs"
-        sousTitre="Les neveux et nièces d’un frère ou d’une sœur prédécédé(e) viennent par représentation."
+        sousTitre="Les neveux et nièces d’un frère ou d’une sœur prédécédé(e) ou renonçant(e) viennent par représentation."
         actions={
           <Bouton
             onClick={() =>
@@ -231,7 +263,7 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
                     <Choix label="Lien" valeur={f.lignee} options={LIGNEES} onChange={(v) => maj((s) => (s.famille.freresSoeurs[i]!.lignee = v))} />
                   }
                 />
-                {f.vivant && (
+                {f.vivant && !f.renonce && (
                   <div className="pl-3">
                     <Case
                       label="Remplit les conditions d’exonération de CGI art. 796-0 ter"
@@ -293,9 +325,85 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
         </Carte>
       )}
 
+      {afficherCollateraux && (
+        <Carte
+          titre="Oncles, tantes, cousins"
+          sousTitre={
+            collaterauxAppeles
+              ? 'Collatéraux ordinaires, jusqu’au 6e degré (C. civ. art. 745) : la succession se divise par moitié entre les branches paternelle et maternelle, et dans chaque branche le degré le plus proche l’emporte (art. 749 et 750). Sans eux, elle revient à l’État.'
+              : 'Ils ne viennent à la succession qu’à défaut de descendant, de conjoint marié, de père, mère, frère, sœur (ou descendant de ceux-ci) et d’ascendant : ils ne recevront ici que leurs legs.'
+          }
+          actions={
+            <Bouton
+              onClick={() =>
+                maj((s) =>
+                  s.famille.collateraux.push({
+                    id: nouvelId('col'),
+                    nom: `Collatéral ${s.famille.collateraux.length + 1}`,
+                    branche: 'paternelle',
+                    generationsAuteurCommun: 2,
+                    generationsDepuisAuteurCommun: 2,
+                    renonce: false,
+                    handicap: false,
+                  }),
+                )
+              }
+            >
+              + Ajouter un oncle, une tante, un cousin…
+            </Bouton>
+          }
+        >
+          {famille.collateraux.length === 0 ? (
+            <Vide>Aucun collatéral ordinaire déclaré : faute d’héritier, la succession revient à l’État (C. civ. art. 539 et 724).</Vide>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {famille.collateraux.map((c, i) => (
+                <div key={c.id} className="flex flex-col gap-2 rounded-md border border-trait bg-white p-3">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <ChampTexte label="Nom" valeur={c.nom} onChange={(v) => maj((s) => (s.famille.collateraux[i]!.nom = v))} className="min-w-44 flex-1" />
+                    <Choix
+                      label="Lien avec le défunt"
+                      valeur={`${c.generationsAuteurCommun}-${c.generationsDepuisAuteurCommun}`}
+                      options={LIENS_COLLAT}
+                      onChange={(v) =>
+                        maj((s) => {
+                          const [auteurCommun, depuis] = v.split('-').map(Number);
+                          s.famille.collateraux[i]!.generationsAuteurCommun = auteurCommun!;
+                          s.famille.collateraux[i]!.generationsDepuisAuteurCommun = depuis!;
+                        })
+                      }
+                    />
+                    <Segmente<Branche>
+                      valeur={c.branche}
+                      options={[
+                        { valeur: 'paternelle', libelle: 'Branche paternelle' },
+                        { valeur: 'maternelle', libelle: 'Branche maternelle' },
+                      ]}
+                      onChange={(v) => maj((s) => (s.famille.collateraux[i]!.branche = v))}
+                    />
+                    <Bouton variante="danger" onClick={() => maj((s) => s.famille.collateraux.splice(i, 1))}>
+                      Retirer
+                    </Bouton>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <Case
+                      label="Renonce à la succession"
+                      aide="Sa part accroît à ses cohéritiers ou passe au degré suivant (C. civ. art. 805) ; pas de représentation entre cousins."
+                      coche={c.renonce}
+                      onChange={(v) => maj((s) => (s.famille.collateraux[i]!.renonce = v))}
+                    />
+                    <Case label="Personne handicapée (CGI art. 779 II)" coche={c.handicap} onChange={(v) => maj((s) => (s.famille.collateraux[i]!.handicap = v))} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Carte>
+      )}
+
       <Carte
         titre="Autres bénéficiaires"
-        sousTitre="Légataires ou donataires hors de la famille saisie ci-dessus (ami, enfant du conjoint, cousin…)."
+        sousTitre="Légataires ou donataires hors de la famille saisie ci-dessus (ami, enfant du conjoint, parent éloigné…)."
         actions={
           <Bouton
             onClick={() =>

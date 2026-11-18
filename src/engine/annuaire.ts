@@ -1,4 +1,4 @@
-import type { Descendant, Enfant, Famille, FrereSoeur, Id, PersonneBase, Tiers } from './types';
+import type { CollateralOrdinaire, Descendant, Enfant, Famille, FrereSoeur, Id, PersonneBase, Tiers } from './types';
 
 export type Role =
   | 'conjoint'
@@ -9,6 +9,7 @@ export type Role =
   | 'frere_soeur'
   | 'neveu_niece'
   | 'descendant_fratrie'
+  | 'collateral_ordinaire'
   | 'tiers';
 
 /** Fiche d'une personne saisie : sa place dans la famille du défunt. */
@@ -86,6 +87,17 @@ export function construireAnnuaire(famille: Famille): Annuaire {
     parcourirDescendants(fs.descendants, 3, fs.id, 'fratrie', ajouter);
   }
 
+  for (const c of famille.collateraux) {
+    ajouter({
+      personne: c,
+      role: 'collateral_ordinaire',
+      degre: degreCollateral(c),
+      vivant: true,
+      libelleLien: `${libelleCollateral(c.generationsAuteurCommun, c.generationsDepuisAuteurCommun)} (branche ${c.branche})`,
+      teteSoucheId: null,
+    });
+  }
+
   const libellesTiers: Record<Tiers['lien'], string> = {
     parent_jusqu_au_4e_degre: 'Autre parent (jusqu’au 4e degré)',
     parent_au_dela_du_4e_degre: 'Parent au-delà du 4e degré',
@@ -128,4 +140,32 @@ function libelleDescendantFratrie(degre: number): string {
   if (degre === 3) return 'Neveu / nièce';
   if (degre === 4) return 'Petit-neveu / petite-nièce';
   return `Descendant de frère / sœur (${degre}e degré)`;
+}
+
+/**
+ * Degré de parenté d'un collatéral ordinaire : en ligne collatérale, les degrés se comptent par génération, depuis
+ * l'un des parents jusques et non compris l'auteur commun, et depuis celui-ci jusqu'à l'autre parent (C. civ. art.
+ * 741 à 743). Oncle : 2 + 1 = 3e degré ; cousin germain : 2 + 2 = 4e degré.
+ */
+export function degreCollateral(c: Pick<CollateralOrdinaire, 'generationsAuteurCommun' | 'generationsDepuisAuteurCommun'>): number {
+  return c.generationsAuteurCommun + c.generationsDepuisAuteurCommun;
+}
+
+/** Liens de collatéraux ordinaires successibles (jusqu'au 6e degré, C. civ. art. 745), par auteur commun. */
+export const LIENS_COLLATERAUX: readonly { auteurCommun: number; depuis: number; libelle: string }[] = [
+  { auteurCommun: 2, depuis: 1, libelle: 'Oncle / tante' },
+  { auteurCommun: 2, depuis: 2, libelle: 'Cousin(e) germain(e)' },
+  { auteurCommun: 2, depuis: 3, libelle: 'Enfant d’un cousin germain' },
+  { auteurCommun: 2, depuis: 4, libelle: 'Petit-enfant d’un cousin germain' },
+  { auteurCommun: 3, depuis: 1, libelle: 'Grand-oncle / grand-tante' },
+  { auteurCommun: 3, depuis: 2, libelle: 'Cousin(e) germain(e) d’un parent' },
+  { auteurCommun: 3, depuis: 3, libelle: 'Cousin(e) issu(e) de germain' },
+  { auteurCommun: 4, depuis: 1, libelle: 'Arrière-grand-oncle / arrière-grand-tante' },
+  { auteurCommun: 4, depuis: 2, libelle: 'Enfant d’un arrière-grand-oncle' },
+  { auteurCommun: 5, depuis: 1, libelle: 'Frère / sœur d’un trisaïeul' },
+];
+
+export function libelleCollateral(auteurCommun: number, depuis: number): string {
+  const connu = LIENS_COLLATERAUX.find((l) => l.auteurCommun === auteurCommun && l.depuis === depuis);
+  return connu?.libelle ?? `Collatéral (${auteurCommun + depuis}e degré)`;
 }

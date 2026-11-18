@@ -2,14 +2,23 @@ import { Fraction } from './fraction';
 import type { Descendant, Id } from './types';
 
 /**
- * Souche successorale : une personne vivante qui hérite de son chef, ou une personne prédécédée
- * représentée par ses propres descendants (C. civ. art. 751 à 755).
+ * Souche successorale : une personne vivante qui accepte et hérite de son chef, ou une personne prédécédée ou
+ * renonçante représentée par ses propres descendants (C. civ. art. 751 à 755).
  */
 export interface Souche {
   personne: Descendant;
-  vivant: boolean;
+  /** Vrai si la personne vient de son chef (vivante et non renonçante). */
+  deSonChef: boolean;
+  /** Vrai si la personne, vivante, a renoncé et est représentée (art. 754 al. 1). */
+  renonciation: boolean;
   sousSouches: Souche[];
 }
+
+/** Personne vivante qui n'a pas renoncé : elle vient à la succession de son chef. */
+export const vientDeSonChef = (p: Descendant): boolean => p.vivant && !p.renonce;
+
+/** Personne vivante ayant renoncé (C. civ. art. 805). */
+export const estRenoncant = (p: Descendant): boolean => p.vivant && p.renonce;
 
 /** Part revenant à un héritier au sein d'un partage par souche. */
 export interface PartSouche {
@@ -24,17 +33,20 @@ export interface PartSouche {
 }
 
 /**
- * Ne retient que les souches effectives : les personnes vivantes, et les prédécédées laissant
- * au moins un descendant vivant (récursivement). Un prédécédé sans postérité ne compte pas.
+ * Ne retient que les souches effectives : les personnes vivantes qui acceptent, et les prédécédées ou renonçantes
+ * laissant au moins un descendant venant à la succession (récursivement). On représente les prédécédés et, depuis
+ * la loi du 23 juin 2006, les renonçants (C. civ. art. 754 al. 1). Un prédécédé ou un renonçant sans
+ * représentant ne compte pas : sa part accroît à ses cohéritiers ou, s'il est seul, passe au degré subséquent
+ * (art. 805 al. 2).
  */
 export function construireSouches(personnes: readonly Descendant[]): Souche[] {
   const souches: Souche[] = [];
   for (const p of personnes) {
-    if (p.vivant) {
-      souches.push({ personne: p, vivant: true, sousSouches: [] });
+    if (vientDeSonChef(p)) {
+      souches.push({ personne: p, deSonChef: true, renonciation: false, sousSouches: [] });
     } else {
       const sous = construireSouches(p.descendants);
-      if (sous.length > 0) souches.push({ personne: p, vivant: false, sousSouches: sous });
+      if (sous.length > 0) souches.push({ personne: p, deSonChef: false, renonciation: estRenoncant(p), sousSouches: sous });
     }
   }
   return souches;
@@ -62,7 +74,7 @@ export function partagerParSouche(
   if (souches.length === 0) return sortie;
   const part = pot.divisePar(souches.length);
   for (const s of souches) {
-    if (s.vivant) ajouter(sortie, s.personne.id, part, s.personne.id, Fraction.UN, false);
+    if (s.deSonChef) ajouter(sortie, s.personne.id, part, s.personne.id, Fraction.UN, false);
     else distribuerDansSouche(s.sousSouches, part, s.personne.id, Fraction.UN, sortie);
   }
   return sortie;
@@ -78,7 +90,7 @@ function distribuerDansSouche(
   const partUnitaire = part.divisePar(sous.length);
   const partDansSoucheUnitaire = partDansSouche.divisePar(sous.length);
   for (const s of sous) {
-    if (s.vivant) ajouter(sortie, s.personne.id, partUnitaire, teteSoucheId, partDansSoucheUnitaire, true);
+    if (s.deSonChef) ajouter(sortie, s.personne.id, partUnitaire, teteSoucheId, partDansSoucheUnitaire, true);
     else distribuerDansSouche(s.sousSouches, partUnitaire, teteSoucheId, partDansSoucheUnitaire, sortie);
   }
 }

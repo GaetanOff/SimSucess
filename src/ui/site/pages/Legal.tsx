@@ -161,8 +161,8 @@ export function Avertissement() {
           <h2>Situations non traitées</h2>
           <ul>
             <li>Assurance-vie, parts de SCI, démembrements préexistants, successions internationales, adoption simple, pacte Dutreil.</li>
-            <li>Collatéraux ordinaires (oncles, tantes, cousins) en l’absence d’héritiers plus proches, et dévolution à l’État.</li>
-            <li>Renonciation d’un héritier (la représentation n’est ouverte qu’en cas de prédécès), indignité successorale.</li>
+            <li>Indignité successorale et représentation de l’indigne.</li>
+            <li>Clause imposant au renonçant le rapport de ses donations (C. civ. art. 845), et volonté contraire du donateur quant à l’imputation (art. 754).</li>
             <li>Récompenses entre la communauté et les biens propres, clauses particulières du contrat de mariage (préciput, partage inégal).</li>
             <li>Régimes fiscaux particuliers : exonérations spécifiques, bois et forêts, monuments historiques…</li>
           </ul>
@@ -185,6 +185,15 @@ export function Avertissement() {
             </li>
             <li>
               Le rappel fiscal des donations utilise le barème et les abattements actuels ; chaque donation est réputée avoir utilisé l’abattement de sa catégorie.
+            </li>
+            <li>
+              Renonciation : elle est supposée valablement faite par chaque renonçant. La donation d’un renonçant représenté est rapportée par ses représentants,
+              comme celle d’un prédécédé (C. civ. art. 848, appliqué par analogie). L’enfant d’une autre union qui renonce sans être représenté n’est pas retenu
+              pour fermer au conjoint l’option pour l’usufruit (lecture à confirmer).
+            </li>
+            <li>
+              Collatéraux ordinaires : un parent relevant des deux branches (paternelle et maternelle) n’est pris en compte que dans la branche choisie. En cas de
+              déshérence, la part de l’État est indiquée sans calcul des frais de la procédure d’envoi en possession.
             </li>
             <li>
               Neveu ou nièce venant par représentation et également légataire : la part légale et le legs sont taxés séparément, par analogie avec la doctrine

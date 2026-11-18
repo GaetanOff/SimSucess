@@ -11,8 +11,8 @@ import { appliquerFraction, euros, formatEuros, mulDiv, somme, type Cents } from
 import { verifierPerimetre } from './perimetre';
 import { repartirAvecRapport } from './rapport';
 import { calculerReserveEtLegs } from './reserve';
-import { construireSouches, membresDesSouches, type PartSouche } from './souches';
-import type { Alerte, Etape, Id, LigneEtape, LigneHeritier, Resultat, SimulationInput } from './types';
+import { construireSouches, estRenoncant, membresDesSouches, type PartSouche } from './souches';
+import type { Alerte, Descendant, Etape, Id, LigneEtape, LigneHeritier, Resultat, SimulationInput } from './types';
 import { valider } from './validation';
 
 interface ValeursNominales {
@@ -55,6 +55,33 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
   const souchesDesc = construireSouches(famille.enfants);
   const membresDesc = membresDesSouches(souchesDesc);
   const estRapportable = (beneficiaireId: Id, nature: string) => nature === 'avancement_de_part' && membresDesc.has(beneficiaireId);
+  // Donations en avancement de part reçues par un renonçant (C. civ. art. 845) :
+  // - non représenté : il n'est pas dans l'arbre des souches ; la donation est traitée comme faite hors part et
+  //   s'impute sur la quotité disponible (art. 919-1 al. 2 et 919-2) ;
+  // - représenté : elle s'impute sur la part de réserve qui lui serait revenue (art. 754 al. 3) et ses représentants
+  //   la rapportent, comme pour un prédécédé (art. 848).
+  const renoncants = renoncantsParmi(famille.enfants);
+  for (const d of input.donations) {
+    if (!renoncants.has(d.beneficiaireId) || d.nature !== 'avancement_de_part') continue;
+    const nom = annuaire.get(d.beneficiaireId)?.personne.nom ?? '?';
+    alertes.push(
+      membresDesc.has(d.beneficiaireId)
+        ? {
+            niveau: 'info',
+            code: 'donation_renoncant_represente',
+            message: `${nom} renonce et est représenté : la donation qu’il a reçue s’impute sur la part de réserve qui lui serait revenue (C. civ. art. 754 al. 3) et ses représentants la rapportent comme ceux d’un prédécédé (art. 848, qui ne distingue pas : à confirmer). Si le donateur en a disposé autrement, choisir « hors part » : elle s’imputera sur la quotité disponible.`,
+            articles: ['C. civ. art. 754', 'C. civ. art. 848'],
+            etape: 'patrimoine',
+          }
+        : {
+            niveau: 'info',
+            code: 'donation_renoncant',
+            message: `${nom} renonce sans être représenté : la donation en avancement de part qu’il a reçue est traitée comme faite hors part, imputée sur la quotité disponible et non rapportée (C. civ. art. 845, 919-1 al. 2 et 919-2) ; l’excédent éventuel est réductible. La clause imposant le rapport en cas de renonciation (art. 845), qui ferait compter le renonçant parmi les enfants (art. 913 al. 2), n’est pas gérée.`,
+            articles: ['C. civ. art. 845', 'C. civ. art. 913', 'C. civ. art. 919-1'],
+            etape: 'patrimoine',
+          },
+    );
+  }
   const legs = input.defunt.testament ? input.legs : [];
   const res = calculerReserveEtLegs({
     actifNet,
@@ -177,7 +204,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
   }
   const enfantsIds = new Set(famille.enfants.map((e) => e.id));
   for (const d of input.donations) {
-    if (d.nature === 'avancement_de_part' && membresDesc.has(d.beneficiaireId) && !enfantsIds.has(d.beneficiaireId)) {
+    if (d.nature === 'avancement_de_part' && membresDesc.has(d.beneficiaireId) && !enfantsIds.has(d.beneficiaireId) && !renoncants.has(d.beneficiaireId)) {
       const nom = annuaire.get(d.beneficiaireId)?.personne.nom ?? '?';
       alertes.push({
         niveau: 'info',
@@ -188,7 +215,11 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       });
     }
   }
-  if (input.donations.some((d) => d.nature === 'avancement_de_part' && !membresDesc.has(d.beneficiaireId) && annuaire.get(d.beneficiaireId)?.role !== 'conjoint')) {
+  if (
+    input.donations.some(
+      (d) => d.nature === 'avancement_de_part' && !membresDesc.has(d.beneficiaireId) && !renoncants.has(d.beneficiaireId) && annuaire.get(d.beneficiaireId)?.role !== 'conjoint',
+    )
+  ) {
     alertes.push({
       niveau: 'info',
       code: 'rapport_hors_descendants',
@@ -218,6 +249,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
           montant: v.pp + v.us + v.np,
         };
       }),
+      ...(dev.desherence ? [{ libelle: 'État — déshérence (C. civ. art. 539, 724 et 811)', montant: masseDevolue }] : []),
     ],
   });
 
@@ -259,7 +291,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       niveau: 'info',
       code: 'souche_unique_collaterale',
       message:
-        'Les descendants d’un frère ou d’une sœur unique héritent civilement par représentation, mais l’administration fiscale n’admet pas la représentation en ligne collatérale en cas de souche unique : ils sont taxés de leur chef (neveux et nièces : 55 % après 7 967 €).',
+        'Une seule souche de la fratrie vient à la succession (frère ou sœur unique, ou autres souches renonçantes ou prédécédées sans descendant) : ses descendants héritent civilement à sa place, mais l’administration fiscale n’admet pas la représentation en ligne collatérale en cas de souche unique, même lorsque les autres souches ont renoncé. Ils sont taxés de leur chef (neveux et nièces : 55 % après 7 967 €).',
       articles: ['CGI art. 779 V', 'BOI-ENR-DMTG-10-50-80 § 330'],
       etape: 'famille',
     });
@@ -424,6 +456,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
   }
 
   const totalDroits = somme(heritiers.map((h) => h.droits));
+  const partEtat = dev.desherence ? masseDevolue : 0;
   return {
     valide: true,
     alertes,
@@ -435,16 +468,29 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     optionConjointRetenue: dev.optionRetenue,
     tauxUsufruit: tauxUs,
     heritiers,
+    partEtat,
     totalDroits,
     totalNet: somme(heritiers.map((h) => h.netPercu)),
   };
 }
 
+/** Identifiants des renonçants (vivants ayant renoncé), à tous les niveaux de l'arbre des descendants. */
+function renoncantsParmi(personnes: readonly Descendant[], acc = new Set<Id>()): Set<Id> {
+  for (const p of personnes) {
+    if (estRenoncant(p)) acc.add(p.id);
+    renoncantsParmi(p.descendants, acc);
+  }
+  return acc;
+}
+
 /**
- * Représentation retenue au plan fiscal. En ligne directe, l'administration l'admet même pour une souche
- * unique (petits-enfants d'un enfant unique prédécédé). En ligne collatérale, « aucune dérogation n'est
- * admise » : les descendants d'un frère ou d'une sœur unique viennent fiscalement de leur chef
- * (BOI-ENR-DMTG-10-50-80 § 330) — tarif et abattement personnels.
+ * Représentation retenue au plan fiscal, pour les représentants d'un prédécédé comme d'un renonçant (CGI art. 779 I
+ * et IV ; BOI-ENR-DMTG-10-50-80 § 270 : règle de liquidation « identique »). En ligne directe, l'administration
+ * l'admet même pour une souche unique (petits-enfants d'un enfant unique prédécédé, indigne ou renonçant :
+ * BOI-ENR-DMTG-10-50-20 § 50). En ligne collatérale, « aucune dérogation n'est admise » : la représentation suppose
+ * plusieurs frères ou sœurs vivants ou ayant des descendants, et ne peut être invoquée lorsque les autres souches ont
+ * renoncé (BOI-ENR-DMTG-10-50-80 § 330). Les souches effectives (`construireSouches`) traduisent exactement cette
+ * condition ; à défaut, les descendants viennent fiscalement de leur chef — tarif et abattement personnels.
  */
 function representationFiscale(dev: ReturnType<typeof devoluer>, fiche: Fiche, id: Id): PartSouche | undefined {
   const part = dev.representation.get(id);
@@ -465,6 +511,7 @@ function resultatVide(alertes: Alerte[]): Resultat {
     optionConjointRetenue: null,
     tauxUsufruit: null,
     heritiers: [],
+    partEtat: 0,
     totalDroits: 0,
     totalNet: 0,
   };

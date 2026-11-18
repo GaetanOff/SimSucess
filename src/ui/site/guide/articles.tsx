@@ -93,7 +93,7 @@ export const ARTICLES: Article[] = [
     rubrique: 'Dévolution',
     titre: 'Qui hérite ? Les ordres d’héritiers',
     resume: 'En l’absence de testament, la loi désigne les héritiers selon quatre ordres successifs, puis selon la proximité du degré de parenté.',
-    references: ['C. civ. art. 731 à 755'],
+    references: ['C. civ. art. 731 à 755', 'C. civ. art. 539', 'C. civ. art. 724', 'C. civ. art. 811'],
     Contenu: () => (
       <>
         <p>
@@ -114,9 +114,22 @@ export const ARTICLES: Article[] = [
             la branche maternelle (la « fente »).
           </li>
           <li>
-            <strong>Les autres collatéraux</strong> : oncles, tantes, cousins, jusqu’au 6e degré.
+            <strong>Les autres collatéraux</strong> : oncles, tantes, cousins, jusqu’au {B.civil.degreMaxSuccessible}e degré. Comme pour les grands-parents, la
+            succession est divisée par moitié entre la branche paternelle et la branche maternelle ; dans chaque branche, le parent le plus proche en degré
+            l’emporte, et les parents au même degré partagent par tête. Une branche sans parent successible laisse tout à l’autre.
           </li>
         </ol>
+        <h2>Compter les degrés</h2>
+        <p>
+          Chaque génération compte pour un degré. En ligne collatérale, on remonte du défunt jusqu’à l’ancêtre commun, sans le compter, puis on redescend jusqu’au
+          parent concerné (C. civ. art. 741 à 743). Un frère est au 2e degré, un oncle ou un neveu au 3e, un cousin germain ou un grand-oncle au 4e, un cousin
+          issu de germain au 6e. Au-delà du {B.civil.degreMaxSuccessible}e degré, on n’hérite plus (art. 745).
+        </p>
+        <h2>À défaut d’héritier</h2>
+        <p>
+          Sans héritier ni légataire universel, ou si tous renoncent, la succession revient à l’<strong>État</strong>. C’est la déshérence (art. 539 et 724). L’État
+          doit demander au tribunal l’envoi en possession (art. 811).
+        </p>
         <h2>Et le conjoint ?</h2>
         <p>
           Le conjoint marié n’entre pas dans ces ordres : il vient <em>en concours</em> avec eux. Il partage la succession avec les descendants ou avec les père et
@@ -245,7 +258,8 @@ export const ARTICLES: Article[] = [
           ]}
         />
         <p>
-          Un enfant prédécédé représenté par ses propres enfants compte pour un. En l’absence de descendant, le conjoint marié est réservataire pour{' '}
+          Un enfant prédécédé ou renonçant représenté par ses propres enfants compte pour un ; un enfant renonçant non représenté n’est en principe pas compté
+          (art. 913 al. 2). En l’absence de descendant, le conjoint marié est réservataire pour{' '}
           {frac(B.civil.reserveConjointSansDescendant)}. Les parents ne sont plus réservataires.
         </p>
         <h2>Sur quelle masse ?</h2>
@@ -264,9 +278,9 @@ export const ARTICLES: Article[] = [
   {
     slug: 'representation',
     rubrique: 'Dévolution',
-    titre: 'La représentation : quand un enfant est décédé avant ses parents',
-    resume: 'Les enfants d’un héritier prédécédé prennent sa place et se partagent sa part : c’est le partage par souche.',
-    references: ['C. civ. art. 751 à 755', 'CGI art. 779'],
+    titre: 'La représentation : quand un héritier est prédécédé ou renonce',
+    resume: 'Les enfants d’un héritier prédécédé ou renonçant prennent sa place et se partagent sa part : c’est le partage par souche.',
+    references: ['C. civ. art. 751 à 755', 'C. civ. art. 805', 'C. civ. art. 845', 'C. civ. art. 913', 'CGI art. 779'],
     Contenu: () => (
       <>
         <p>
@@ -283,15 +297,28 @@ export const ARTICLES: Article[] = [
           La représentation joue sans limite de degré en ligne descendante (arrière-petits-enfants…) et, en ligne collatérale, au profit des descendants des frères
           et sœurs (neveux et nièces).
         </p>
+        <h2>Quand un héritier renonce</h2>
         <p>
-          Depuis 2007, on peut aussi représenter un héritier qui renonce à la succession (C. civ. art. 754). Le simulateur ne gère pas la renonciation : seul le
-          prédécès ouvre la représentation.
+          L’héritier qui renonce est censé n’avoir jamais été héritier (C. civ. art. 805). Depuis le 1er janvier 2007, ses descendants peuvent le représenter,
+          comme s’il était prédécédé (art. 754). S’il n’a pas de descendant, sa part <strong>accroît</strong> à ses cohéritiers ; s’il était seul, la
+          succession passe au degré ou à l’ordre suivant. Si tous les enfants renoncent sans postérité, le conjoint marié peut ainsi recueillir toute la
+          succession, à défaut de père et mère.
+        </p>
+        <p>
+          Le renonçant peut garder les donations reçues, dans la limite de la quotité disponible (art. 845). Un enfant renonçant n’est compté pour calculer la
+          réserve que s’il est représenté ou tenu au rapport (art. 913). S’il n’est pas représenté, sa donation est traitée comme faite hors part et s’impute sur
+          la quotité disponible (art. 919-1). S’il est représenté, elle s’impute sur la part de réserve qui lui serait revenue (art. 754).
         </p>
         <h2>Fiscalité</h2>
         <p>
           Les représentants se partagent l’abattement dont aurait bénéficié la personne représentée : dans l’exemple, Emma et Félix disposent chacun de la moitié de
-          l’abattement de {e(B.abattements.ligneDirecte)}, soit {e(B.abattements.ligneDirecte / 2)}. En ligne collatérale, l’administration n’admet cette
-          représentation fiscale que s’il y a plusieurs souches : les enfants d’un frère ou d’une sœur unique sont taxés comme neveux et nièces.
+          l’abattement de {e(B.abattements.ligneDirecte)}, soit {e(B.abattements.ligneDirecte / 2)}. Il en va de même pour les représentants d’un renonçant
+          (CGI art. 779 I et IV). Si la fraction de chacun est inférieure à {e(B.abattements.defaut)}, c’est ce dernier montant qui s’applique.
+        </p>
+        <p>
+          En ligne collatérale, l’administration n’admet la représentation fiscale que s’il y a plusieurs souches. Les enfants d’un frère ou d’une sœur unique
+          sont donc taxés comme neveux et nièces. C’est aussi le cas lorsque les autres frères et sœurs ont renoncé. Les cohéritiers qui recueillent la part
+          d’un renonçant par accroissement sont taxés selon leur propre lien de parenté avec le défunt.
         </p>
       </>
     ),

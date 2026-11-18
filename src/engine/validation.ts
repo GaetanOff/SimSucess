@@ -1,4 +1,4 @@
-import { construireAnnuaire } from './annuaire';
+import { construireAnnuaire, degreCollateral } from './annuaire';
 import { estDansLeDelai, estDateIsoValide, parseDateIso } from './dates';
 import type { Bareme } from './config/bareme-2026';
 import { euros, formatEuros } from './money';
@@ -54,7 +54,7 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
       if (!d.vivant && d.descendants.length === 0) {
         info('famille', 'predecede_sans_posterite', `${d.nom || etiquette} est prédécédé(e) sans descendant : il/elle n’est pas pris(e) en compte.`);
       }
-      if (d.vivant && d.descendants.length > 0) {
+      if (d.vivant && !d.renonce && d.descendants.length > 0) {
         info('famille', 'vivant_avec_descendants', `${d.nom || etiquette} est vivant(e) : ses descendants ne viennent pas à la succession (sauf legs).`);
       }
       verifierPredecedes(d.descendants, etiquette);
@@ -64,6 +64,15 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
   verifierPredecedes(famille.freresSoeurs, 'Un frère ou une sœur');
   if (!marie && famille.enfants.some((e) => e.commun) && conjoint) {
     info('famille', 'enfant_commun_hors_mariage', 'La distinction enfant commun / non commun n’a d’effet qu’en présence d’un conjoint marié.');
+  }
+  for (const c of famille.collateraux) {
+    const nom = c.nom || 'Un collatéral';
+    const entier = (n: number, min: number) => Number.isInteger(n) && n >= min;
+    if (!entier(c.generationsAuteurCommun, 2) || !entier(c.generationsDepuisAuteurCommun, 1)) {
+      erreur('famille', 'collateral_lien', `${nom} : le lien de parenté est invalide (auteur commun au moins grand-parent, au moins une génération depuis celui-ci).`);
+    } else if (degreCollateral(c) > bareme.civil.degreMaxSuccessible) {
+      info('famille', 'collateral_trop_eloigne', `${nom} est parent au-delà du ${bareme.civil.degreMaxSuccessible}e degré : il ne succède pas (C. civ. art. 745), sauf legs.`);
+    }
   }
   if ((famille.pere.vivant || famille.mere.vivant) && famille.grandsParents.length > 0) {
     info('famille', 'grands_parents_ignores', 'Les grands-parents ne viennent à la succession qu’à défaut de père, mère, frère ou sœur (sauf art. 738-1).');
@@ -164,6 +173,7 @@ function collecterIds(input: SimulationInput): string[] {
   parcourir(f.enfants);
   parcourir(f.freresSoeurs);
   f.grandsParents.forEach((g) => ids.push(g.id));
+  f.collateraux.forEach((c) => ids.push(c.id));
   f.tiers.forEach((t) => ids.push(t.id));
   return ids;
 }

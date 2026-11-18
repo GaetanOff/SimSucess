@@ -181,6 +181,13 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
         profil = defaut('au_dela_et_non_parent', t.auDelaEtNonParents, 'Au-delà du 4e degré (60 %)', ['CGI art. 777 tableau III']);
       }
       break;
+    case 'collateral_ordinaire':
+      // Oncles, tantes, cousins… : 55 % jusqu'au 4e degré inclusivement, 60 % au-delà ; abattement de l'art. 788 IV.
+      profil =
+        (fiche.degre ?? Infinity) <= bareme.degreMaxParentFiscal
+          ? defaut('parent_jusqu_au_4e_degre', t.parentsJusquAu4eDegre, 'Parents jusqu’au 4e degré (55 %)', ['CGI art. 777 tableau III'])
+          : defaut('au_dela_et_non_parent', t.auDelaEtNonParents, 'Au-delà du 4e degré (60 %)', ['CGI art. 777 tableau III']);
+      break;
     case 'tiers': {
       const lien = (fiche.personne as { lien?: string }).lien;
       profil =

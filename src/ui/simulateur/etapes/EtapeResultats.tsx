@@ -82,7 +82,17 @@ export function EtapeResultats({
             : undefined
         }
       >
-        {resultat.heritiers.length === 0 ? <p className="text-sm text-encre-3">Aucun bénéficiaire déterminé.</p> : <TableauHeritiers resultat={resultat} />}
+        {resultat.heritiers.length === 0 ? (
+          resultat.partEtat === 0 && <p className="text-sm text-encre-3">Aucun bénéficiaire déterminé.</p>
+        ) : (
+          <TableauHeritiers resultat={resultat} />
+        )}
+        {resultat.partEtat > 0 && (
+          <p className={`text-sm text-encre-2 ${resultat.heritiers.length ? 'mt-3' : ''}`}>
+            <strong className="text-encre">Déshérence :</strong> faute d’héritier, {formatEuros(resultat.partEtat)} reviennent à l’État, qui doit demander
+            l’envoi en possession au tribunal (C. civ. art. 539, 724 et 811). L’État n’acquitte pas de droits de succession.
+          </p>
+        )}
       </Carte>
 
       {resultat.heritiers.length > 0 && (

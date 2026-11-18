@@ -185,6 +185,35 @@ describe('Export et import de dossiers', () => {
     expect(s.optionConjoint).toBe('usufruit_total');
   });
 
+  it('lit la renonciation et les collatéraux ordinaires, avec des valeurs par défaut sûres', () => {
+    const s = normaliserSituation({
+      defunt: {},
+      patrimoine: {},
+      famille: {
+        enfants: [
+          { nom: 'Alice', renonce: true, descendants: [{ nom: 'Emma', renonce: 'oui' }] },
+          { nom: 'Bruno', vivant: false, renonce: true },
+        ],
+        collateraux: [
+          { nom: 'Oncle', branche: 'maternelle', generationsAuteurCommun: 2, generationsDepuisAuteurCommun: 1, renonce: true },
+          { nom: 'Altéré', branche: 'inconnue', generationsAuteurCommun: 1.5, generationsDepuisAuteurCommun: -3 },
+          'intrus',
+        ],
+      },
+    });
+    expect(s.famille.enfants[0]).toMatchObject({ vivant: true, renonce: true });
+    expect(s.famille.enfants[0]?.descendants[0]).toMatchObject({ nom: 'Emma', renonce: false });
+    // Un prédécédé ne peut pas renoncer.
+    expect(s.famille.enfants[1]).toMatchObject({ vivant: false, renonce: false });
+    expect(s.famille.collateraux).toHaveLength(2);
+    expect(s.famille.collateraux[0]).toMatchObject({ branche: 'maternelle', generationsAuteurCommun: 2, generationsDepuisAuteurCommun: 1, renonce: true });
+    expect(s.famille.collateraux[1]).toMatchObject({ branche: 'paternelle', generationsAuteurCommun: 2, generationsDepuisAuteurCommun: 1, renonce: false });
+    // Dossier d'une version antérieure : ni renonciation ni collatéraux.
+    const ancien = normaliserSituation({ defunt: {}, patrimoine: {}, famille: { enfants: [{ nom: 'Alice' }] } });
+    expect(ancien.famille.enfants[0]?.renonce).toBe(false);
+    expect(ancien.famille.collateraux).toEqual([]);
+  });
+
   it('produit un nom de fichier sûr', () => {
     expect(nomFichierExport('Succession Dupont — été 2026')).toBe('succession-dupont-ete-2026.simsuccess.json');
     expect(nomFichierExport('   ')).toBe('dossier.simsuccess.json');

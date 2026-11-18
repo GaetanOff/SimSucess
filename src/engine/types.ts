@@ -29,7 +29,13 @@ export interface PersonneBase {
 /** Descendant (enfant, petit-enfant…) ou descendant d'un frère/sœur (neveu, petit-neveu…). */
 export interface Descendant extends PersonneBase {
   vivant: boolean;
-  /** Descendants propres — pris en compte uniquement si la personne est prédécédée (représentation). */
+  /**
+   * Personne vivante ayant renoncé à la succession (C. civ. art. 804 et 805) : elle est censée n'avoir jamais été
+   * héritière. Ses descendants la représentent (art. 754 al. 1) ; à défaut, sa part accroît à ses cohéritiers.
+   * Sans effet si la personne est prédécédée.
+   */
+  renonce: boolean;
+  /** Descendants propres — pris en compte uniquement si la personne est prédécédée ou renonçante (représentation). */
   descendants: Descendant[];
 }
 
@@ -62,6 +68,21 @@ export interface GrandParent extends PersonneBase {
   branche: Branche;
 }
 
+/**
+ * Collatéral ordinaire (4e ordre, C. civ. art. 734 4°) : oncle, tante, cousin, grand-oncle… Seuls les parents
+ * survivants sont saisis : la représentation n'est pas admise en leur faveur (art. 752-2). Le degré se compte par
+ * générations, du défunt jusqu'à l'auteur commun non compris, puis de celui-ci jusqu'au parent (art. 741 à 743).
+ */
+export interface CollateralOrdinaire extends PersonneBase {
+  branche: Branche;
+  /** Générations entre le défunt et l'auteur commun : 2 (grands-parents), 3 (arrière-grands-parents)… */
+  generationsAuteurCommun: number;
+  /** Générations entre l'auteur commun et ce parent : 1 (oncle, grand-oncle), 2 (cousin germain)… */
+  generationsDepuisAuteurCommun: number;
+  /** A renoncé à la succession (C. civ. art. 805) : sa part accroît à ses cohéritiers ou passe au degré subséquent. */
+  renonce: boolean;
+}
+
 export interface Conjoint extends PersonneBase {
   statut: StatutConjoint;
   age: number;
@@ -81,6 +102,8 @@ export interface Famille {
   mere: Parent;
   grandsParents: GrandParent[];
   freresSoeurs: FrereSoeur[];
+  /** Oncles, tantes, cousins… : héritiers à défaut des trois premiers ordres et de conjoint marié. */
+  collateraux: CollateralOrdinaire[];
   tiers: Tiers[];
 }
 
@@ -282,6 +305,8 @@ export interface Resultat {
   optionConjointRetenue: OptionConjoint | null;
   tauxUsufruit: Fraction | null;
   heritiers: LigneHeritier[];
+  /** Part de la masse dévolue acquise à l'État faute d'héritier (déshérence, C. civ. art. 539, 724 et 811). */
+  partEtat: Cents;
   totalDroits: Cents;
   totalNet: Cents;
 }

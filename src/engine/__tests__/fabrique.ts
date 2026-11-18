@@ -1,6 +1,6 @@
 /** Aides à la construction de situations pour les tests. Les identifiants sont les noms. */
 import { situationVierge } from '../situation';
-import type { Descendant, Donation, Enfant, FrereSoeur, Legs, LigneHeritier, Lignee, Resultat, SimulationInput } from '../types';
+import type { Branche, CollateralOrdinaire, Descendant, Donation, Enfant, FrereSoeur, Legs, LigneHeritier, Lignee, Resultat, SimulationInput } from '../types';
 
 export const DATE_DECES = '2026-09-29';
 
@@ -17,34 +17,55 @@ export function situation(modifier: (s: SimulationInput) => void = () => {}): Si
 
 export function enfant(
   nom: string,
-  opts: { commun?: boolean; vivant?: boolean; descendants?: Descendant[]; handicap?: boolean } = {},
+  opts: { commun?: boolean; vivant?: boolean; renonce?: boolean; descendants?: Descendant[]; handicap?: boolean } = {},
 ): Enfant {
   return {
     id: nom,
     nom,
     commun: opts.commun ?? true,
     vivant: opts.vivant ?? true,
+    renonce: opts.renonce ?? false,
     handicap: opts.handicap ?? false,
     descendants: opts.descendants ?? [],
   };
 }
 
-export function descendant(nom: string, opts: { vivant?: boolean; descendants?: Descendant[] } = {}): Descendant {
-  return { id: nom, nom, vivant: opts.vivant ?? true, handicap: false, descendants: opts.descendants ?? [] };
+export function descendant(nom: string, opts: { vivant?: boolean; renonce?: boolean; descendants?: Descendant[] } = {}): Descendant {
+  return { id: nom, nom, vivant: opts.vivant ?? true, renonce: opts.renonce ?? false, handicap: false, descendants: opts.descendants ?? [] };
 }
 
 export function frereSoeur(
   nom: string,
-  opts: { lignee?: Lignee; vivant?: boolean; descendants?: Descendant[]; exoneration?: boolean } = {},
+  opts: { lignee?: Lignee; vivant?: boolean; renonce?: boolean; descendants?: Descendant[]; exoneration?: boolean } = {},
 ): FrereSoeur {
   return {
     id: nom,
     nom,
     lignee: opts.lignee ?? 'germain',
     vivant: opts.vivant ?? true,
+    renonce: opts.renonce ?? false,
     handicap: false,
     exonerationCohabitation: opts.exoneration ?? false,
     descendants: opts.descendants ?? [],
+  };
+}
+
+/** Collatéral ordinaire : `auteurCommun` = générations jusqu'à l'auteur commun, `depuis` = générations depuis celui-ci. */
+export function collateral(
+  nom: string,
+  branche: Branche,
+  auteurCommun: number,
+  depuis: number,
+  opts: { renonce?: boolean; handicap?: boolean } = {},
+): CollateralOrdinaire {
+  return {
+    id: nom,
+    nom,
+    branche,
+    generationsAuteurCommun: auteurCommun,
+    generationsDepuisAuteurCommun: depuis,
+    renonce: opts.renonce ?? false,
+    handicap: opts.handicap ?? false,
   };
 }
 

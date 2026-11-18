@@ -16,7 +16,7 @@ const CAPACITES = [
   },
   {
     titre: 'Dévolution légale',
-    texte: 'Ordres d’héritiers, représentation des enfants prédécédés, demi-frères et demi-sœurs, options du conjoint survivant, réserve et quotité disponible.',
+    texte: 'Ordres d’héritiers jusqu’aux cousins, représentation des héritiers prédécédés ou renonçants, demi-frères et demi-sœurs, options du conjoint survivant, réserve et quotité disponible.',
     icone: 'M12 4v5M12 9l-6 5M12 9l6 5M6 14v5M18 14v5M4 19h4M16 19h4',
   },
   {
