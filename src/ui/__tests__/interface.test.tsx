@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatEuros, type SimulationInput } from '../../engine';
+import { formatEuros, hypothesesSecondDecesParDefaut, type SimulationInput } from '../../engine';
 import { creerServiceAuthLocal } from '../../services/auth';
 import { creerDepotLocal } from '../../services/dossiers';
 import { stockageMemoire } from '../../services/stockage';
@@ -16,7 +16,8 @@ afterEach(cleanup);
 
 function SimulateurControle({ initiale, etape = 'resultats' }: { initiale: SimulationInput; etape?: EtapeId }) {
   const [situation, setSituation] = useState(initiale);
-  return <Simulateur situation={situation} setSituation={setSituation} etapeInitiale={etape} />;
+  const [hypotheses, setHypotheses] = useState(hypothesesSecondDecesParDefaut);
+  return <Simulateur situation={situation} setSituation={setSituation} hypotheses={hypotheses} setHypotheses={setHypotheses} etapeInitiale={etape} />;
 }
 
 const exemple = (id: string) => EXEMPLES.find((e) => e.id === id)!.creer();

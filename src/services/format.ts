@@ -1,4 +1,5 @@
 import {
+  hypothesesSecondDecesParDefaut,
   nouvelId,
   situationVierge,
   type CasHorsPerimetre,
@@ -7,15 +8,16 @@ import {
   type Enfant,
   type FrereSoeur,
   type GrandParent,
+  type HypothesesSecondDeces,
   type Legs,
   type SimulationInput,
   type Tiers,
 } from '../engine';
 
 /**
- * Lecture défensive d'une situation venant de l'extérieur (fichier importé, stockage d'une version
- * antérieure) : chaque champ est contrôlé et, s'il est absent ou mal typé, remplacé par sa valeur par
- * défaut. Les champs inconnus sont ignorés. Le résultat est toujours une `SimulationInput` bien formée.
+ * Lecture défensive d'une situation (et des hypothèses du second décès) venant de l'extérieur (fichier
+ * importé, stockage d'une version antérieure) : chaque champ est contrôlé et, s'il est absent ou mal typé,
+ * remplacé par sa valeur par défaut. Les champs inconnus sont ignorés. Le résultat est toujours bien formé.
  */
 
 export class ErreurFormat extends Error {
@@ -41,6 +43,17 @@ function descendant(o: Obj): Descendant {
     vivant: booleen(o.vivant, true),
     handicap: booleen(o.handicap, false),
     descendants: liste(o.descendants, descendant),
+  };
+}
+
+function donation(o: Obj, dateDefaut: string): Donation {
+  return {
+    id: id(o.id),
+    beneficiaireId: chaine(o.beneficiaireId, ''),
+    montant: nombre(o.montant, 0),
+    montantExonere: nombre(o.montantExonere, 0),
+    date: chaine(o.date, dateDefaut),
+    nature: parmi(o.nature, ['avancement_de_part', 'hors_part'] as const, 'avancement_de_part'),
   };
 }
 
@@ -110,17 +123,7 @@ export function normaliserSituation(brut: unknown): SimulationInput {
       fraisFuneraires: nombre(p.fraisFuneraires, 0),
       deduireForfaitFuneraire: booleen(p.deduireForfaitFuneraire, true),
     },
-    donations: liste(
-      brut.donations,
-      (o): Donation => ({
-        id: id(o.id),
-        beneficiaireId: chaine(o.beneficiaireId, ''),
-        montant: nombre(o.montant, 0),
-        montantExonere: nombre(o.montantExonere, 0),
-        date: chaine(o.date, base.dateDeces),
-        nature: parmi(o.nature, ['avancement_de_part', 'hors_part'] as const, 'avancement_de_part'),
-      }),
-    ),
+    donations: liste(brut.donations, (o) => donation(o, base.dateDeces)),
     legs: liste(
       brut.legs,
       (o): Legs => ({
@@ -137,6 +140,25 @@ export function normaliserSituation(brut: unknown): SimulationInput {
     horsPerimetre: Object.fromEntries(
       (Object.keys(base.horsPerimetre) as CasHorsPerimetre[]).map((k) => [k, booleen(hp[k], false)]),
     ) as Record<CasHorsPerimetre, boolean>,
+  };
+}
+
+/**
+ * Lecture défensive des hypothèses du second décès. Absentes (dossier ou fichier d'une version antérieure)
+ * ou illisibles : hypothèses par défaut. Les valeurs hors bornes (montant négatif, délai non entier) sont
+ * conservées telles quelles : le moteur les signale comme erreurs de saisie, comme pour la situation.
+ * @param situation situation du dossier, dont la date de décès sert de date par défaut aux donations.
+ */
+export function normaliserHypothesesSecondDeces(brut: unknown, situation?: SimulationInput): HypothesesSecondDeces {
+  const base = hypothesesSecondDecesParDefaut();
+  if (!estObjet(brut)) return base;
+  const dateDefaut = situation?.dateDeces ?? situationVierge().dateDeces;
+  return {
+    patrimoinePropre: nombre(brut.patrimoinePropre, base.patrimoinePropre),
+    inclurePartCommunaute: booleen(brut.inclurePartCommunaute, base.inclurePartCommunaute),
+    inclureBiensRecus: booleen(brut.inclureBiensRecus, base.inclureBiensRecus),
+    delaiAnnees: nombre(brut.delaiAnnees, base.delaiAnnees),
+    donationsConjoint: liste(brut.donationsConjoint, (o) => donation(o, dateDefaut)),
   };
 }
 

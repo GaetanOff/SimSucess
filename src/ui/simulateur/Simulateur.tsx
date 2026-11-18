@@ -1,5 +1,5 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import { hypothesesSecondDecesParDefaut, simuler, type EtapeFormulaire, type SimulationInput } from '../../engine';
+import { simuler, type EtapeFormulaire, type HypothesesSecondDeces, type SimulationInput } from '../../engine';
 import { ListeAlertes } from '../composants/Alertes';
 import { Bouton } from '../composants/ui';
 import { creerMaj } from './etat';
@@ -20,22 +20,25 @@ const ETAPES: { id: EtapeId; titre: string; description: string }[] = [
 ];
 
 /**
- * Simulateur en 5 étapes. Composant contrôlé : la situation est détenue par le parent (dossier).
+ * Simulateur en 5 étapes. Composant contrôlé : la situation et les hypothèses du comparateur (second décès)
+ * sont détenues par le parent (dossier), qui les enregistre.
  */
 export function Simulateur({
   situation,
   setSituation,
+  hypotheses,
+  setHypotheses,
   etapeInitiale = 'defunt',
 }: {
   situation: SimulationInput;
   setSituation: Dispatch<SetStateAction<SimulationInput>>;
+  hypotheses: HypothesesSecondDeces;
+  setHypotheses: Dispatch<SetStateAction<HypothesesSecondDeces>>;
   etapeInitiale?: EtapeId;
 }) {
   const [etape, setEtape] = useState<EtapeId>(etapeInitiale);
   const maj = useMemo(() => creerMaj(setSituation), [setSituation]);
   const resultat = useMemo(() => simuler(situation), [situation]);
-  // Hypothèses du comparateur (second décès) : conservées d'une étape à l'autre, non enregistrées dans le dossier.
-  const [hypotheses, setHypotheses] = useState(hypothesesSecondDecesParDefaut);
 
   const index = ETAPES.findIndex((e) => e.id === etape);
   const erreursEtape = resultat.alertes.filter((a) => a.niveau === 'erreur' && a.etape === etape);
