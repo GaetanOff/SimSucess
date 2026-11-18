@@ -187,8 +187,9 @@ export function Avertissement() {
               Le rappel fiscal des donations utilise le barème et les abattements actuels ; chaque donation est réputée avoir utilisé l’abattement de sa catégorie.
             </li>
             <li>
-              Neveu ou nièce venant par représentation et également légataire : la part légale et le legs sont taxés séparément, par analogie avec la doctrine
-              administrative sur l’assurance-vie (interprétation à confirmer).
+              Petit-enfant venant par représentation et également légataire : le legs est taxé avec la part légale, sous la fraction d’abattement du parent
+              représenté. L’administration le taxe à part, sous l’abattement personnel du petit-enfant. Pour un neveu ou une nièce dans la même situation, cette
+              double liquidation est appliquée.
             </li>
           </ul>
           <p>
