@@ -1,5 +1,5 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import { simuler, type EtapeFormulaire, type SimulationInput } from '../../engine';
+import { hypothesesSecondDecesParDefaut, simuler, type EtapeFormulaire, type SimulationInput } from '../../engine';
 import { ListeAlertes } from '../composants/Alertes';
 import { Bouton } from '../composants/ui';
 import { creerMaj } from './etat';
@@ -34,6 +34,8 @@ export function Simulateur({
   const [etape, setEtape] = useState<EtapeId>(etapeInitiale);
   const maj = useMemo(() => creerMaj(setSituation), [setSituation]);
   const resultat = useMemo(() => simuler(situation), [situation]);
+  // Hypothèses du comparateur (second décès) : conservées d'une étape à l'autre, non enregistrées dans le dossier.
+  const [hypotheses, setHypotheses] = useState(hypothesesSecondDecesParDefaut);
 
   const index = ETAPES.findIndex((e) => e.id === etape);
   const erreursEtape = resultat.alertes.filter((a) => a.niveau === 'erreur' && a.etape === etape);
@@ -92,7 +94,7 @@ export function Simulateur({
       {etape === 'defunt' && <EtapeDefunt input={situation} maj={maj} />}
       {etape === 'famille' && <EtapeFamille input={situation} maj={maj} />}
       {etape === 'patrimoine' && <EtapePatrimoine input={situation} maj={maj} resultat={resultat} />}
-      {etape === 'options' && <EtapeOptions input={situation} maj={maj} resultat={resultat} />}
+      {etape === 'options' && <EtapeOptions input={situation} maj={maj} resultat={resultat} hypotheses={hypotheses} setHypotheses={setHypotheses} />}
       {etape === 'resultats' && <EtapeResultats input={situation} resultat={resultat} allerA={aller} />}
 
       {etape !== 'resultats' && (erreursEtape.length > 0 || alertesEtape.length > 0) && (
