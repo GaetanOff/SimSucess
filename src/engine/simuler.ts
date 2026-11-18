@@ -300,13 +300,15 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       : 0;
     const donationsRappelees = donationsPropres + donationsRepresente;
 
-    // Représentant collatéral également légataire : « double liquidation ». La représentation fiscale ne vaut que
-    // pour la dévolution légale (BOI-ENR-DMTG-10-50-80 § 320). La part légale est taxée au tarif et sous la fraction
-    // d'abattement des frères et sœurs ; le legs, au tarif et sous l'abattement personnels du neveu (CGI art. 779 V ;
-    // BOI-ENR-DMTG-10-50-80 § 390, BOI-ENR-DMTG-10-10-20-20 § 260). La fraction d'abattement du représenté non
-    // utilisée sur la part légale ne s'impute pas sur le legs (BOI-ENR-DMTG-10-10-20-20 § 280).
-    const doubleLiquidation =
-      !profil.exonere && representation?.parRepresentation === true && valeurLegs > 0 && (fiche.role === 'neveu_niece' || fiche.role === 'descendant_fratrie');
+    // Représentant également légataire : « double liquidation ». La représentation fiscale ne vaut que pour la
+    // dévolution légale (BOI-ENR-DMTG-10-50-80 § 320). La part légale est taxée au tarif et sous la fraction
+    // d'abattement du représenté ; le legs, liquidé à part, au tarif et sous l'abattement personnels du légataire.
+    //  - Neveu : tarif et abattement des neveux (CGI art. 779 V ; BOI-ENR-DMTG-10-50-80 § 390, BOI-ENR-DMTG-10-10-20-20 § 260).
+    //  - Petit-enfant : ligne directe, sous l'abattement de l'art. 788 IV à défaut d'un autre, comme pour l'assurance-vie
+    //    (BOI-ENR-DMTG-10-10-20-20 § 250). Le barème progressif s'applique à chaque masse séparément.
+    // Dans tous les cas, la fraction d'abattement du représenté non utilisée sur la part légale ne s'impute pas sur
+    // le legs (BOI-ENR-DMTG-10-10-20-20 § 280).
+    const doubleLiquidation = !profil.exonere && representation?.parRepresentation === true && valeurLegs > 0;
     const calculLegal = profil.exonere
       ? null
       : calculerDroits({
@@ -343,6 +345,9 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
             tranches: [...calculLegal.tranches, ...calculLegs.tranches],
           }
         : calculLegal;
+    // Le tarif du legs n'est mentionné que s'il diffère de celui de la part légale (neveu, et non petit-enfant).
+    const libelleTarifs =
+      profilLegs && profilLegs.libelleTarif !== profil.libelleTarif ? `${profil.libelleTarif} ; legs : ${profilLegs.libelleTarif}` : profil.libelleTarif;
     if (profilLegs) {
       alertes.push({
         niveau: 'info',
@@ -376,7 +381,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       valeurLegs,
       valeurRecue,
       categorieFiscale: profil.categorie,
-      libelleTarif: profilLegs ? `${profil.libelleTarif} ; legs : ${profilLegs.libelleTarif}` : profil.libelleTarif,
+      libelleTarif: libelleTarifs,
       exonere: profil.exonere,
       motifExoneration: profil.motifExoneration,
       // Double liquidation : abattements des deux masses (fraction du représenté, abattement personnel sur le legs).
@@ -402,7 +407,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     if (profil.exonere) {
       lignes.push({ texte: `${profil.motifExoneration} : aucun droit dû.` });
     } else if (calcul) {
-      lignes.push({ libelle: 'Tarif applicable', texte: profilLegs ? `${profil.libelleTarif} ; legs : ${profilLegs.libelleTarif}` : profil.libelleTarif });
+      lignes.push({ libelle: 'Tarif applicable', texte: libelleTarifs });
       lignes.push({ libelle: profil.libelleAbattement, montant: profil.abattement });
       if (profilLegs) lignes.push({ libelle: `${profilLegs.libelleAbattement} (sur le legs)`, montant: profilLegs.abattement });
       if (donationsRappelees) {
@@ -416,7 +421,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       }
       if (profilLegs && calculLegs) {
         lignes.push({
-          texte: `Double liquidation : part légale au tarif « ${profil.libelleTarif} », sous l’abattement du représenté ; legs de ${formatEuros(valeurLegs)} au tarif « ${profilLegs.libelleTarif} », sous l’abattement personnel, sans la fraction du représenté (abattement appliqué : ${formatEuros(calculLegs.abattementApplique)} ; droits sur le legs : ${formatEuros(calculLegs.droits)}).`,
+          texte: `Double liquidation : part légale au tarif « ${profil.libelleTarif} », sous l’abattement du représenté ; legs de ${formatEuros(valeurLegs)} au tarif « ${profilLegs.libelleTarif} », sous l’abattement personnel, sans la fraction du représenté (abattement appliqué : ${formatEuros(calculLegs.abattementApplique)} ; droits sur le legs : ${formatEuros(calculLegs.droits)}). Chaque masse est liquidée séparément.`,
         });
       }
       lignes.push({ libelle: 'Abattement appliqué', montant: -calcul.abattementApplique });
