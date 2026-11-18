@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { simuler } from '../simuler';
-import { conjoint, descendant, e, enfant, frereSoeur, legs, ligne, situation } from './fabrique';
+import { conjoint, descendant, donation, e, enfant, frereSoeur, legs, ligne, situation } from './fabrique';
 
 const quotes = (res: ReturnType<typeof simuler>) => Object.fromEntries(res.heritiers.map((h) => [h.personneId, h.partCivile]));
 
@@ -259,11 +259,12 @@ describe('Parents, fratrie et ascendants', () => {
     expect(res.alertes.some((a) => a.code === 'souche_unique_collaterale')).toBe(true);
   });
 
-  it('neveu représentant et légataire : part légale au tarif des frères et sœurs, legs à 55 % (BOI-ENR-DMTG-10-50-80 § 320)', () => {
+  it('neveu représentant et légataire : part légale au tarif des frères et sœurs, legs à 55 % sous l’abattement personnel (BOI-ENR-DMTG-10-50-80 § 390)', () => {
     /*
      * 300 000 € ; legs de 100 000 € à N1 ; reste 200 000 € : frère 100 000, N1 et N2 50 000 chacun.
      * N1, part légale : 50 000 − 7 966 = 42 034 → 8 550,50 + 17 604 × 45 % = 16 472,30 → 16 472 €.
-     * N1, legs : 100 000 × 55 % (abattement épuisé) = 55 000 €. Total 71 472 €.
+     * N1, legs : abattement personnel du neveu (CGI art. 779 V) ; (100 000 − 7 967) × 55 % = 50 618,15 → 50 618 €.
+     * Total 67 090 € ; abattements appliqués 7 966 + 7 967 = 15 933 €.
      */
     const res = simuler(
       situation((s) => {
@@ -273,8 +274,59 @@ describe('Parents, fratrie et ascendants', () => {
         s.legs = [legs('N1', { type: 'montant', montant: 100_000 })];
       }),
     );
-    expect(ligne(res, 'N1').droits).toBe(e(71_472));
+    const n = ligne(res, 'N1');
+    expect(n.valeurRecue).toBe(e(150_000));
+    expect(n.abattementLegal).toBe(e(15_933));
+    expect(n.abattementApplique).toBe(e(15_933));
+    expect(n.baseTaxable).toBe(e(42_034 + 92_033));
+    expect(n.droits).toBe(e(67_090));
+    expect(n.libelleTarif).toBe('Frères et sœurs (par représentation) ; legs : Parents jusqu’au 4e degré (55 %)');
     expect(res.alertes.some((a) => a.code === 'representant_legataire')).toBe(true);
+  });
+
+  it('neveu représentant et légataire : la fraction d’abattement du représenté non utilisée ne s’impute pas sur le legs (BOI-ENR-DMTG-10-10-20-20 § 280)', () => {
+    /*
+     * 30 000 € ; legs de 20 000 € à N1 ; reste 10 000 € : frère 5 000, N1 et N2 2 500 chacun.
+     * N1, part légale : 2 500 € sous la fraction de 7 966 € → aucun droit ; 5 466 € restent inutilisés et sont perdus.
+     * N1, legs : (20 000 − 7 967) × 55 % = 6 618,15 → 6 618 € (et non (20 000 − 5 466) × 55 % = 7 994 € avec le reliquat).
+     */
+    const res = simuler(
+      situation((s) => {
+        s.famille.freresSoeurs = [frereSoeur('Frere'), frereSoeur('Soeur', { vivant: false, descendants: [descendant('N1'), descendant('N2')] })];
+        s.patrimoine.biensPropres = 30_000;
+        s.defunt.testament = true;
+        s.legs = [legs('N1', { type: 'montant', montant: 20_000 })];
+      }),
+    );
+    const n = ligne(res, 'N1');
+    expect(n.valeurRecue).toBe(e(22_500));
+    expect(n.abattementApplique).toBe(e(2_500 + 7_967));
+    expect(n.baseTaxable).toBe(e(12_033));
+    expect(n.droits).toBe(e(6_618));
+  });
+
+  it('neveu représentant et légataire, donataire de moins de 15 ans : sa donation entame l’abattement personnel du legs, pas la fraction du représenté', () => {
+    /*
+     * Donation hors part de 5 000 € au neveu en 2020 : consentie sous son abattement personnel de 7 967 € (CGI art. 779 V).
+     * 300 000 € ; legs de 100 000 € ; N1 reçoit 50 000 € par la loi, comme ci-dessus.
+     * N1, part légale : la donation n'entame pas la fraction de 7 966 € → 16 472 € (inchangé).
+     * N1, legs : abattement personnel restant 7 967 − 5 000 = 2 967 € ; (100 000 − 2 967) × 55 % = 53 368,15 → 53 368 €.
+     * Total 69 840 €.
+     */
+    const res = simuler(
+      situation((s) => {
+        s.famille.freresSoeurs = [frereSoeur('Frere'), frereSoeur('Soeur', { vivant: false, descendants: [descendant('N1'), descendant('N2')] })];
+        s.patrimoine.biensPropres = 300_000;
+        s.defunt.testament = true;
+        s.legs = [legs('N1', { type: 'montant', montant: 100_000 })];
+        s.donations = [donation('N1', 5_000, '2020-01-01', 'hors_part')];
+      }),
+    );
+    const n = ligne(res, 'N1');
+    expect(n.donationsRappelees).toBe(e(5_000));
+    expect(n.abattementConsommeParDonations).toBe(e(5_000));
+    expect(n.abattementApplique).toBe(e(7_966 + 2_967));
+    expect(n.droits).toBe(e(69_840));
   });
 
   it('neveu légataire hors représentation : 55 % après 7 967 €', () => {

@@ -169,6 +169,35 @@ describe('Abattements particuliers et exonérations', () => {
     expect(pe.droits).toBe(e(1_876));
   });
 
+  it('petit-enfant représentant et légataire : legs liquidé à part, sous l’abattement de 1 594 € (BOI-ENR-DMTG-10-10-20-20 § 250 et 280)', () => {
+    /*
+     * 400 000 € ; enfants A et B, B prédécédé laissant PE1 et PE2 ; legs de 40 000 € à PE1 (quotité disponible : 1/3).
+     * Reste 360 000 € : A 180 000, PE1 et PE2 90 000 chacun.
+     * PE1, part légale : 90 000 − 50 000 (moitié de l'abattement de B) = 40 000 €
+     *   → 403,60 + 403,70 + 573,45 + (40 000 − 15 932) × 20 % = 6 194,35 → 6 194 €.
+     * PE1, legs : la fraction de B ne s'impute pas sur le legs ; abattement de l'art. 788 IV, barème repris à zéro.
+     *   (40 000 − 1 594) = 38 406 € → 1 380,75 + (38 406 − 15 932) × 20 % = 5 875,55 → 5 876 €.
+     * Total 12 070 € (et non 14 194 € en taxant le legs avec la part légale sous la fraction de B).
+     */
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A'), enfant('B', { vivant: false, descendants: [descendant('PE1'), descendant('PE2')] })];
+        s.patrimoine.biensPropres = 400_000;
+        s.defunt.testament = true;
+        s.legs = [legs('PE1', { type: 'montant', montant: 40_000 })];
+      }),
+    );
+    const pe1 = ligne(res, 'PE1');
+    expect(pe1.valeurRecue).toBe(e(130_000));
+    expect(pe1.libelleTarif).toBe('Ligne directe');
+    expect(pe1.abattementLegal).toBe(e(51_594));
+    expect(pe1.abattementApplique).toBe(e(51_594));
+    expect(pe1.baseTaxable).toBe(e(40_000 + 38_406));
+    expect(pe1.droits).toBe(e(12_070));
+    expect(ligne(res, 'PE2').droits).toBe(e(6_194));
+    expect(res.alertes.some((a) => a.code === 'representant_legataire')).toBe(true);
+  });
+
   it('tiers non-parent : 60 % ; parent jusqu’au 4e degré : 55 %', () => {
     const res = simuler(
       situation((s) => {
