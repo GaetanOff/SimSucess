@@ -2,6 +2,7 @@ import type { Bareme, Tranche } from './config/bareme-2026';
 import type { Fiche } from './annuaire';
 import { appliquerFraction, appliquerTaux, arrondiEuro, euros, somme, type Cents } from './money';
 import type { PartSouche } from './souches';
+import type { Fraction } from './fraction';
 import type { CategorieFiscale, DetailTranche, FrereSoeur } from './types';
 
 export interface ProfilFiscal {
@@ -10,6 +11,16 @@ export interface ProfilFiscal {
   libelleTarif: string;
   /** Abattement légal total (y compris l'abattement handicap). */
   abattement: Cents;
+  /**
+   * Rappel fiscal (CGI art. 784) : chaque donation antérieure n'impute que l'abattement sous lequel elle a été
+   * consentie. `abattementCommun` : part de l'abattement de succession que les donations reçues par le
+   * bénéficiaire ont pu consommer (abattements de l'art. 779, communs aux donations et aux successions) ;
+   * `abattementDonations` : abattement propre aux donations (art. 790 B, 790 D…), sans effet en succession ;
+   * `abattementRepresente` : fraction d'abattement du représenté, consommée par les donations faites à celui-ci.
+   */
+  abattementCommun: Cents;
+  abattementDonations: Cents;
+  abattementRepresente: Cents;
   libelleAbattement: string;
   exonere: boolean;
   motifExoneration: string | null;
@@ -35,6 +46,10 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
     tarif,
     libelleTarif,
     abattement: euros(ab.defaut),
+    // L'abattement de l'art. 788 IV n'existe qu'en succession : une donation n'a pas pu le consommer.
+    abattementCommun: 0,
+    abattementDonations: 0,
+    abattementRepresente: 0,
     libelleAbattement: 'Abattement à défaut d’autre abattement',
     exonere: false,
     motifExoneration: null,
@@ -50,6 +65,9 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
           tarif: [],
           libelleTarif: 'Exonéré',
           abattement: 0,
+          abattementCommun: 0,
+          abattementDonations: 0,
+          abattementRepresente: 0,
           libelleAbattement: '—',
           exonere: true,
           motifExoneration: statut === 'marie' ? 'Conjoint survivant exonéré' : 'Partenaire de PACS exonéré',
@@ -67,6 +85,9 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
         tarif: t.ligneDirecte,
         libelleTarif: 'Ligne directe',
         abattement: euros(ab.ligneDirecte),
+        abattementCommun: euros(ab.ligneDirecte),
+        abattementDonations: 0,
+        abattementRepresente: 0,
         libelleAbattement: 'Abattement en ligne directe',
         exonere: false,
         motifExoneration: null,
@@ -79,7 +100,10 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
           categorie: 'ligne_directe',
           tarif: t.ligneDirecte,
           libelleTarif: 'Ligne directe',
-          abattement: appliquerFraction(euros(ab.ligneDirecte), partRepresentant),
+          abattement: fractionAbattement(ab.ligneDirecte, partRepresentant, bareme),
+          abattementCommun: 0,
+          abattementDonations: abattementDonationDescendant(fiche, bareme),
+          abattementRepresente: fractionAbattement(ab.ligneDirecte, partRepresentant, bareme),
           libelleAbattement: `Abattement de l’enfant représenté, divisé (${partRepresentant.toString()})`,
           exonere: false,
           motifExoneration: null,
@@ -87,6 +111,7 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
         };
       } else {
         profil = defaut('ligne_directe', t.ligneDirecte, 'Ligne directe', ['CGI art. 777 tableau I']);
+        profil.abattementDonations = abattementDonationDescendant(fiche, bareme);
       }
       break;
     case 'frere_soeur':
@@ -96,6 +121,9 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
           tarif: t.freresSoeurs,
           libelleTarif: 'Frères et sœurs',
           abattement: 0,
+          abattementCommun: 0,
+          abattementDonations: 0,
+          abattementRepresente: 0,
           libelleAbattement: '—',
           exonere: true,
           motifExoneration: 'Frère / sœur exonéré (conditions de cohabitation remplies)',
@@ -107,6 +135,9 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
         tarif: t.freresSoeurs,
         libelleTarif: 'Frères et sœurs',
         abattement: euros(ab.freresSoeurs),
+        abattementCommun: euros(ab.freresSoeurs),
+        abattementDonations: 0,
+        abattementRepresente: 0,
         libelleAbattement: 'Abattement frère / sœur',
         exonere: false,
         motifExoneration: null,
@@ -120,7 +151,11 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
           categorie: 'freres_soeurs',
           tarif: t.freresSoeurs,
           libelleTarif: 'Frères et sœurs (par représentation)',
-          abattement: appliquerFraction(euros(ab.freresSoeurs), partRepresentant),
+          abattement: fractionAbattement(ab.freresSoeurs, partRepresentant, bareme),
+          abattementCommun: 0,
+          // Les donations reçues par un neveu ont utilisé son abattement personnel de l'art. 779 V.
+          abattementDonations: fiche.role === 'neveu_niece' ? euros(ab.neveuxNieces) : 0,
+          abattementRepresente: fractionAbattement(ab.freresSoeurs, partRepresentant, bareme),
           libelleAbattement: `Abattement du frère / de la sœur représenté(e), divisé (${partRepresentant.toString()})`,
           exonere: false,
           motifExoneration: null,
@@ -132,6 +167,9 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
           tarif: t.parentsJusquAu4eDegre,
           libelleTarif: 'Parents jusqu’au 4e degré (55 %)',
           abattement: euros(ab.neveuxNieces),
+          abattementCommun: euros(ab.neveuxNieces),
+          abattementDonations: 0,
+          abattementRepresente: 0,
           libelleAbattement: 'Abattement neveu / nièce',
           exonere: false,
           motifExoneration: null,
@@ -154,11 +192,34 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
   }
 
   if (fiche.personne.handicap) {
-    profil.abattement += euros(ab.handicap);
-    profil.libelleAbattement += ' + abattement handicap';
+    // L'abattement handicap s'applique aussi aux donations : celles-ci ont pu le consommer.
+    profil.abattementCommun += euros(ab.handicap);
+    if (profil.articles.includes('CGI art. 788 IV')) {
+      // L'abattement handicap ne se cumule pas avec celui de l'art. 788 IV (BOI-ENR-DMTG-10-50-20 § 190).
+      profil.abattement = euros(ab.handicap);
+      profil.libelleAbattement = 'Abattement handicap (exclusif de l’abattement de l’art. 788 IV)';
+      profil.articles = profil.articles.filter((a) => a !== 'CGI art. 788 IV');
+    } else {
+      profil.abattement += euros(ab.handicap);
+      profil.libelleAbattement += ' + abattement handicap';
+    }
     profil.articles.push('CGI art. 779 II');
   }
   return profil;
+}
+
+/**
+ * Fraction de l'abattement du représenté revenant à un représentant (CGI art. 779 I et IV). Si elle est
+ * inférieure à l'abattement de l'art. 788 IV, c'est ce dernier qui s'applique (BOI-ENR-DMTG-10-50-20 § 220).
+ */
+function fractionAbattement(montant: number, part: Fraction, bareme: Bareme): Cents {
+  return Math.max(appliquerFraction(euros(montant), part), euros(bareme.abattements.defaut));
+}
+
+/** Abattement propre aux donations reçues par un petit-enfant (790 B) ou un arrière-petit-enfant (790 D). */
+function abattementDonationDescendant(fiche: Fiche, bareme: Bareme): Cents {
+  const d = bareme.abattementsDonations;
+  return euros((fiche.degre ?? 2) <= 2 ? d.petitsEnfants : d.arrierePetitsEnfants);
 }
 
 /** Droits dus sur la tranche de base [de, a] selon un barème progressif (montants en centimes). */
@@ -190,24 +251,45 @@ export interface CalculDroits {
   tranches: DetailTranche[];
 }
 
+/** Groupe de donations rappelées et abattements qu'elles ont pu utiliser. */
+export interface DonationsRappelees {
+  montant: Cents;
+  /** Abattement propre aux donations (sans effet en succession), imputé en premier. */
+  abattementPropre: Cents;
+  /** Plafond de la part de l'abattement de succession que ces donations ont pu consommer. */
+  abattementConsommable: Cents;
+}
+
 /**
  * Calcul des droits avec rappel fiscal des donations de moins de 15 ans (CGI art. 784) :
- * les donations rappelées consomment d'abord l'abattement, puis les tranches les plus basses du barème.
+ * chaque donation impute d'abord l'abattement sous lequel elle a été consentie (s'il est commun à la
+ * succession, celui-ci est d'autant réduit), puis occupe les tranches les plus basses du barème.
  * Les droits sont donc calculés sur la tranche [base des donations ; base des donations + base de la succession].
- * Les droits sont arrondis à l'euro.
+ * La base taxable et les droits sont arrondis à l'euro le plus proche.
+ *
+ * `donationsRappelees` seul : donations ayant utilisé le même abattement que la succession.
  */
 export function calculerDroits(params: {
   valeurRecue: Cents;
   abattement: Cents;
   donationsRappelees: Cents;
+  donations?: readonly DonationsRappelees[];
   tarif: readonly Tranche[];
 }): CalculDroits {
-  const { valeurRecue, abattement, donationsRappelees, tarif } = params;
-  const abattementConsommeParDonations = Math.min(abattement, donationsRappelees);
-  const abattementRestant = abattement - abattementConsommeParDonations;
-  const baseDonationsRappelees = Math.max(0, donationsRappelees - abattement);
+  const { valeurRecue, abattement, tarif } = params;
+  const groupes = params.donations ?? [{ montant: params.donationsRappelees, abattementPropre: 0, abattementConsommable: abattement }];
+  let abattementRestant = abattement;
+  let baseDonationsRappelees = 0;
+  for (const g of groupes) {
+    const surPropre = Math.min(g.montant, g.abattementPropre);
+    const surCommun = Math.min(g.montant - surPropre, g.abattementConsommable, abattementRestant);
+    abattementRestant -= surCommun;
+    baseDonationsRappelees += g.montant - surPropre - surCommun;
+  }
+  const abattementConsommeParDonations = abattement - abattementRestant;
   const abattementApplique = Math.min(abattementRestant, valeurRecue);
-  const baseTaxable = Math.max(0, valeurRecue - abattementRestant);
+  // La base d'imposition est arrondie à l'euro le plus proche (CGI art. 1649 undecies ; BOI-ENR-DMTG-10-50-30 § 20).
+  const baseTaxable = arrondiEuro(Math.max(0, valeurRecue - abattementRestant));
   const { droits, tranches } = droitsSurIntervalle(baseDonationsRappelees, baseDonationsRappelees + baseTaxable, tarif);
   return {
     abattementConsommeParDonations,

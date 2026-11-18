@@ -1,6 +1,7 @@
 import { construireAnnuaire } from './annuaire';
 import { estDansLeDelai, estDateIsoValide, parseDateIso } from './dates';
 import type { Bareme } from './config/bareme-2026';
+import { euros, formatEuros } from './money';
 import type { Alerte, Descendant, EtapeFormulaire, SimulationInput } from './types';
 
 const AGE_MAX = 125;
@@ -22,6 +23,13 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
 
   // ── Défunt ──
   if (!estDateIsoValide(input.dateDeces)) erreur('defunt', 'date_deces', 'La date du décès est invalide.');
+  else if (Number(input.dateDeces.slice(0, 4)) !== bareme.millesime) {
+    avertissement(
+      'defunt',
+      'millesime_bareme',
+      `Le barème ${bareme.millesime} est appliqué à un décès survenu en ${input.dateDeces.slice(0, 4)} : vérifier les barèmes, abattements et règles en vigueur à la date du décès.`,
+    );
+  }
   if (!estAgeValide(defunt.age)) erreur('defunt', 'age_defunt', `L’âge du défunt doit être un nombre entier entre 0 et ${AGE_MAX} ans.`);
   if (defunt.donationDernierVivant && !marie) {
     erreur('defunt', 'ddv_sans_conjoint', 'Une donation au dernier vivant suppose un conjoint marié survivant.');
@@ -38,8 +46,8 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
   if (conjoint && !estAgeValide(conjoint.age)) {
     erreur('famille', 'age_conjoint', `L’âge du conjoint / partenaire doit être un nombre entier entre 0 et ${AGE_MAX} ans.`);
   }
-  if (marie && conjoint && conjoint.age < 16) {
-    avertissement('famille', 'age_conjoint_mariage', 'Âge du conjoint marié inférieur à l’âge légal du mariage : vérifier la saisie.');
+  if (marie && conjoint && conjoint.age < 18) {
+    avertissement('famille', 'age_conjoint_mariage', 'Âge du conjoint marié inférieur à l’âge légal du mariage (18 ans, C. civ. art. 144) : vérifier la saisie.');
   }
   const verifierPredecedes = (liste: readonly Descendant[], etiquette: string) => {
     for (const d of liste) {
@@ -71,7 +79,7 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
   for (const id of collecterIds(input)) compter(id);
 
   // ── Patrimoine ──
-  const montants: [keyof typeof patrimoine, string][] = [
+  const montants: [Exclude<keyof typeof patrimoine, 'deduireForfaitFuneraire'>, string][] = [
     ['biensPropres', 'Biens propres'],
     ['biensCommuns', 'Biens communs / indivis'],
     ['dettesPropres', 'Dettes propres'],
@@ -84,8 +92,12 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
   if (!conjoint && (patrimoine.biensCommuns > 0 || patrimoine.dettesCommunes > 0)) {
     erreur('patrimoine', 'communs_sans_conjoint', 'Des biens ou dettes communs / indivis sont saisis alors qu’aucun conjoint, partenaire ou concubin n’est déclaré.');
   }
-  if (patrimoine.fraisFuneraires > bareme.fraisFunerairesForfait) {
-    info('patrimoine', 'frais_funeraires_plafond', `Les frais funéraires ne sont déductibles que dans la limite de ${bareme.fraisFunerairesForfait} € (CGI art. 775).`);
+  if (patrimoine.deduireForfaitFuneraire && estMontantValide(patrimoine.fraisFuneraires) && patrimoine.fraisFuneraires !== bareme.fraisFunerairesForfait) {
+    info(
+      'patrimoine',
+      'frais_funeraires_forfait',
+      `Frais funéraires : leur montant réel est déduit pour le partage civil ; pour les droits de succession, une déduction forfaitaire de ${formatEuros(euros(bareme.fraisFunerairesForfait))} s’applique sans justificatif (CGI art. 775).`,
+    );
   }
 
   // ── Donations ──
@@ -93,6 +105,9 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
     const fiche = annuaire.get(d.beneficiaireId);
     if (!fiche) erreur('patrimoine', 'donation_beneficiaire', 'Une donation vise un bénéficiaire inexistant.');
     if (!estMontantValide(d.montant) || d.montant === 0) erreur('patrimoine', 'donation_montant', 'Le montant d’une donation doit être strictement positif.');
+    if (!estMontantValide(d.montantExonere) || d.montantExonere > d.montant) {
+      erreur('patrimoine', 'donation_exoneree', 'La part exonérée d’une donation doit être comprise entre 0 et son montant.');
+    }
     const date = parseDateIso(d.date);
     const deces = parseDateIso(input.dateDeces);
     if (!date) erreur('patrimoine', 'donation_date', 'La date d’une donation est invalide.');
@@ -127,9 +142,6 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
     }
     if (totalFractions > 1 + 1e-9) erreur('options', 'legs_fractions_total', 'La somme des legs en fraction dépasse la totalité de la succession.');
     if (nbQuotite > 1) erreur('options', 'legs_quotite_multiple', 'La quotité disponible ne peut être léguée qu’une fois (utiliser des fractions pour la partager).');
-    if (input.legs.some((l) => annuaire.get(l.beneficiaireId)?.role === 'conjoint') && marie) {
-      info('options', 'legs_conjoint', 'Legs au conjoint : il s’ajoute ici à ses droits légaux ; l’imputation de l’article 758-6 n’est pas vérifiée.');
-    }
   }
 
   return alertes;

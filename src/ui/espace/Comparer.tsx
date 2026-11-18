@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { formatEuros, LIBELLES_OPTIONS, simuler, type LigneHeritier, type Resultat } from '../../engine';
 import type { Dossier } from '../../services/dossiers';
+import { messageErreur } from '../composants/erreurs';
 import { useTitre } from '../composants/useTitre';
 import { Bouton, Carte, Choix } from '../composants/ui';
 import { useSession, useUtilisateur } from './session';
@@ -48,8 +49,12 @@ export function Comparer() {
 
   const creerVariante = async () => {
     if (!a) return;
-    const copie = await services.dossiers.dupliquer(utilisateur.id, a.id);
-    naviguer(`/espace/dossiers/${copie.id}`);
+    try {
+      const copie = await services.dossiers.dupliquer(utilisateur.id, a.id);
+      naviguer(`/espace/dossiers/${copie.id}`);
+    } catch (err) {
+      window.alert(messageErreur(err));
+    }
   };
 
   return (

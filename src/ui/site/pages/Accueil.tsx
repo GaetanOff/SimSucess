@@ -26,7 +26,7 @@ const CAPACITES = [
   },
   {
     titre: 'Détail pas à pas',
-    texte: 'Chaque montant est justifié : étapes du calcul, tranches du barème, articles du Code civil et du CGI appliqués. Impression et PDF en un clic.',
+    texte: 'Chaque montant est justifié : étapes du calcul, tranches du barème, articles du Code civil et du CGI appliqués. Impression ou PDF depuis votre navigateur.',
     icone: 'M5 6h14M5 12h14M5 18h9',
   },
 ];
@@ -44,7 +44,9 @@ export function Accueil() {
   const [ouvertureDemo, setOuvertureDemo] = useState(false);
 
   const apercu = useMemo(() => simuler(EXEMPLES.find((e) => e.id === 'communaute-quart')!.creer()), []);
-  const maxRecu = Math.max(1, ...apercu.heritiers.map((h) => h.valeurRecue));
+  // Part civile nominale (et non l'assiette fiscale), pour correspondre à la quote-part affichée.
+  const partNominale = (h: (typeof apercu.heritiers)[number]) => h.valeurPleinePropriete + h.valeurUsufruitNominale + h.valeurNueProprieteNominale + h.valeurLegs;
+  const maxRecu = Math.max(1, ...apercu.heritiers.map(partNominale));
 
   const essayer = async () => {
     setOuvertureDemo(true);
@@ -117,9 +119,9 @@ export function Accueil() {
                       <span className="font-medium text-encre">
                         {h.nom} <span className="font-normal text-encre-3">· {h.lien}</span>
                       </span>
-                      <span className="chiffre text-encre">{formatEuros(h.valeurRecue)}</span>
+                      <span className="chiffre text-encre">{formatEuros(partNominale(h))}</span>
                     </div>
-                    <div className="mt-1.5 flex h-2 gap-[2px]" style={{ width: `${(h.valeurRecue / maxRecu) * 100}%` }} aria-hidden>
+                    <div className="mt-1.5 flex h-2 gap-[2px]" style={{ width: `${(partNominale(h) / maxRecu) * 100}%` }} aria-hidden>
                       <div className="h-full bg-serie-net" style={{ flexGrow: h.netPercu }} />
                       {h.droits > 0 && <div className="h-full rounded-r bg-serie-droits" style={{ flexGrow: h.droits, minWidth: 2 }} />}
                     </div>
@@ -170,7 +172,7 @@ export function Accueil() {
       {/* ── Comment ça marche ── */}
       <div className="border-y border-trait bg-carte">
         <Section>
-          <TitreSection surtitre="Comment ça marche" titre="Trois étapes, un résultat détaillé" />
+          <TitreSection surtitre="Comment ça marche" titre="De la saisie au résultat détaillé" />
           <ol className="grid grid-cols-1 gap-8 md:grid-cols-3">
             {ETAPES.map((e, i) => (
               <li key={e.titre} className="relative pl-14">
@@ -202,7 +204,7 @@ export function Accueil() {
             <ul className="mt-3 flex flex-col gap-2 text-encre-2">
               <li>Chiffrer rapidement plusieurs scénarios et les comparer côte à côte.</li>
               <li>Remettre au client un détail pédagogique, imprimable, articles à l’appui.</li>
-              <li>Conserver ses dossiers de simulation et les échanger par fichier.</li>
+              <li>Conserver ses dossiers de simulation dans son navigateur et les échanger par fichier.</li>
             </ul>
           </div>
         </div>

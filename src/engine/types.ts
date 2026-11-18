@@ -38,12 +38,16 @@ export interface Enfant extends Descendant {
   commun: boolean;
 }
 
-/** Germain : mêmes père et mère ; consanguin : même père ; utérin : même mère (C. civ. art. 752-2). */
+/**
+ * Germain : mêmes père et mère ; consanguin : même père ; utérin : même mère.
+ * Sans effet sur la dévolution depuis la loi du 3 décembre 2001 (tous héritent à parts égales) ;
+ * l'information reste utile pour le droit de retour de la fratrie (C. civ. art. 757-3).
+ */
 export type Lignee = 'germain' | 'consanguin' | 'uterin';
 
 export interface FrereSoeur extends Descendant {
   lignee: Lignee;
-  /** Conditions de l'exonération de CGI art. 796-0 ter remplies (célibataire/veuf/divorcé, > 50 ans ou infirme, cohabitation 5 ans). */
+  /** Conditions de l'exonération de CGI art. 796-0 ter remplies (célibataire, veuf, divorcé ou séparé de corps ; plus de 50 ans ou infirmité ; domicile commun constant pendant 5 ans). */
   exonerationCohabitation: boolean;
 }
 
@@ -100,6 +104,8 @@ export interface Patrimoine {
   dettesPropres: number;
   dettesCommunes: number;
   fraisFuneraires: number;
+  /** Déduction fiscale forfaitaire des frais funéraires (1 500 €, CGI art. 775), acquise sans justificatif. */
+  deduireForfaitFuneraire: boolean;
 }
 
 export type NatureDonation = 'avancement_de_part' | 'hors_part';
@@ -109,6 +115,11 @@ export interface Donation {
   beneficiaireId: Id;
   /** Montant en euros (valeur retenue, sans réévaluation). */
   montant: number;
+  /**
+   * Part exonérée et non rappelable fiscalement, en euros : don familial de sommes d'argent (CGI art. 790 G)
+   * ou don pour un logement neuf ou une rénovation énergétique (CGI art. 790 A bis). Prise en compte civilement.
+   */
+  montantExonere: number;
   /** Date ISO AAAA-MM-JJ. */
   date: string;
   nature: NatureDonation;
@@ -233,12 +244,17 @@ export interface Liquidation {
   partBiensCommuns: Cents;
   dettesPropres: Cents;
   partDettesCommunes: Cents;
+  /** Frais funéraires réels, charge de la succession au plan civil. */
   fraisFunerairesDeduits: Cents;
+  /** Déduction fiscale forfaitaire des frais funéraires (CGI art. 775), limitée à l'actif. */
+  fraisFunerairesFiscaux: Cents;
   /** Part nette des biens communs / indivis revenant au survivant hors succession. */
   partNetteSurvivant: Cents;
   actifBrut: Cents;
   passif: Cents;
   actifNet: Cents;
+  /** Actif net retenu pour les droits de succession (frais funéraires au forfait fiscal). */
+  actifNetFiscal: Cents;
 }
 
 export interface Reserve {

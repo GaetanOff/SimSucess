@@ -2,11 +2,43 @@ import { describe, expect, it } from 'vitest';
 import { situationVierge } from '../../engine';
 import { EXEMPLES } from '../../ui/simulateur/exemples';
 import { creerServiceAuthLocal, ErreurAuth } from '../auth';
-import { creerDepotLocal } from '../dossiers';
+import { creerDepotLocal, ErreurConflit } from '../dossiers';
 import { ErreurFormat, exporterDossier, importerDossier, nomFichierExport, normaliserSituation } from '../format';
-import { stockageMemoire } from '../stockage';
+import { ErreurStockage, stockageMemoire, stockageNavigateur } from '../stockage';
 
 const auth = (stockage = stockageMemoire()) => creerServiceAuthLocal(stockage, { iterations: 1_000 });
+
+describe('Stockage navigateur', () => {
+  const faux = (setItem: (k: string, v: string) => void) => {
+    const donnees = new Map<string, string>([['k', 'ancienne']]);
+    return {
+      donnees,
+      ls: { getItem: (k: string) => donnees.get(k) ?? null, setItem, removeItem: (k: string) => void donnees.delete(k) } as unknown as Storage,
+    };
+  };
+
+  it('quota dépassé : l’échec est remonté au lieu d’être masqué', () => {
+    const { ls } = faux(() => {
+      throw new DOMException('quota', 'QuotaExceededError');
+    });
+    const s = stockageNavigateur(ls);
+    expect(() => s.ecrire('k', 'nouvelle')).toThrow(ErreurStockage);
+    expect(s.lire('k')).toBe('ancienne');
+  });
+
+  it('écrit et relit normalement', () => {
+    const { ls, donnees } = faux((k, v) => void donnees.set(k, v));
+    const s = stockageNavigateur(ls);
+    s.ecrire('k', 'nouvelle');
+    expect(s.lire('k')).toBe('nouvelle');
+  });
+
+  it('sans localStorage utilisable : mémoire volatile', () => {
+    const s = stockageNavigateur(null);
+    s.ecrire('k', 'v');
+    expect(s.lire('k')).toBe('v');
+  });
+});
 
 describe('Authentification locale', () => {
   it('inscrit, ouvre la session et ne stocke pas le mot de passe en clair', async () => {
@@ -106,6 +138,17 @@ describe('Dépôt local des dossiers', () => {
   it('ignore les dossiers illisibles', async () => {
     const stockage = stockageMemoire({ 'simsuccess:dossiers:u1': JSON.stringify([{ id: 'x', nom: 'Cassé', situation: 42 }, { pas: 'un dossier' }]) });
     expect(await depot(stockage).lister('u1')).toEqual([]);
+  });
+});
+
+describe('Concurrence entre onglets', () => {
+  it('refuse d’enregistrer une version périmée (ErreurConflit)', async () => {
+    let t = 0;
+    const d = creerDepotLocal(stockageMemoire(), { horloge: () => new Date(Date.UTC(2026, 0, 1, 0, 0, t++)) });
+    const cree = await d.creer('u1', 'Dossier', situationVierge('2026-01-01'));
+    const ongletA = await d.enregistrer({ ...cree, nom: 'Onglet A' });
+    await expect(d.enregistrer({ ...cree, nom: 'Onglet B' })).rejects.toBeInstanceOf(ErreurConflit);
+    await expect(d.enregistrer({ ...ongletA, nom: 'Onglet A bis' })).resolves.toMatchObject({ nom: 'Onglet A bis' });
   });
 });
 

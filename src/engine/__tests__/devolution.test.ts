@@ -192,18 +192,29 @@ describe('Parents, fratrie et ascendants', () => {
     expect(quotes(res)).toEqual({ pere: '1/4 en pleine propriété', F1: '3/4 en pleine propriété' });
   });
 
-  it('demi-frères et demi-sœurs : division par lignes (art. 752-2)', () => {
-    /* Germain : 1/4 (ligne paternelle) + 1/4 (ligne maternelle) = 1/2 ; consanguin 1/4 ; utérin 1/4. */
+  it('demi-frères et demi-sœurs : mêmes droits que les germains (loi du 3 décembre 2001)', () => {
+    /* Germain, consanguin et utérin : 1/3 chacun. */
     const res = simuler(
       situation((s) => {
         s.famille.freresSoeurs = [frereSoeur('G'), frereSoeur('C', { lignee: 'consanguin' }), frereSoeur('U', { lignee: 'uterin' })];
         s.patrimoine.biensPropres = 400_000;
       }),
     );
-    expect(quotes(res)).toEqual({ G: '1/2 en pleine propriété', C: '1/4 en pleine propriété', U: '1/4 en pleine propriété' });
+    expect(quotes(res)).toEqual({ G: '1/3 en pleine propriété', C: '1/3 en pleine propriété', U: '1/3 en pleine propriété' });
   });
 
-  it('frères et sœurs d’une seule ligne : ils recueillent la totalité', () => {
+  it('un germain et trois consanguins : 1/4 chacun', () => {
+    const res = simuler(
+      situation((s) => {
+        s.famille.freresSoeurs = [frereSoeur('G'), ...['C1', 'C2', 'C3'].map((n) => frereSoeur(n, { lignee: 'consanguin' }))];
+        s.patrimoine.biensPropres = 400_000;
+      }),
+    );
+    expect(ligne(res, 'G').valeurRecue).toBe(e(100_000));
+    expect(ligne(res, 'C1').valeurRecue).toBe(e(100_000));
+  });
+
+  it('demi-frères seuls : partage à égalité', () => {
     const res = simuler(
       situation((s) => {
         s.famille.freresSoeurs = [frereSoeur('C1', { lignee: 'consanguin' }), frereSoeur('C2', { lignee: 'consanguin' })];
@@ -230,6 +241,40 @@ describe('Parents, fratrie et ascendants', () => {
     expect(n.categorieFiscale).toBe('freres_soeurs');
     expect(n.abattementLegal).toBe(e(7_966));
     expect(n.droits).toBe(e(27_722));
+  });
+
+  it('neveux d’un frère unique prédécédé : taxés de leur chef, 55 % après 7 967 € (BOI-ENR-DMTG-10-50-80 § 330)', () => {
+    /* 200 000 € → 100 000 € par neveu ; (100 000 − 7 967) × 55 % = 50 618,15 → 50 618 €. */
+    const res = simuler(
+      situation((s) => {
+        s.famille.freresSoeurs = [frereSoeur('Frere', { vivant: false, descendants: [descendant('N1'), descendant('N2')] })];
+        s.patrimoine.biensPropres = 200_000;
+      }),
+    );
+    const n = ligne(res, 'N1');
+    expect(n.valeurRecue).toBe(e(100_000));
+    expect(n.categorieFiscale).toBe('neveux_nieces');
+    expect(n.abattementLegal).toBe(e(7_967));
+    expect(n.droits).toBe(e(50_618));
+    expect(res.alertes.some((a) => a.code === 'souche_unique_collaterale')).toBe(true);
+  });
+
+  it('neveu représentant et légataire : part légale au tarif des frères et sœurs, legs à 55 % (BOI-ENR-DMTG-10-50-80 § 320)', () => {
+    /*
+     * 300 000 € ; legs de 100 000 € à N1 ; reste 200 000 € : frère 100 000, N1 et N2 50 000 chacun.
+     * N1, part légale : 50 000 − 7 966 = 42 034 → 8 550,50 + 17 604 × 45 % = 16 472,30 → 16 472 €.
+     * N1, legs : 100 000 × 55 % (abattement épuisé) = 55 000 €. Total 71 472 €.
+     */
+    const res = simuler(
+      situation((s) => {
+        s.famille.freresSoeurs = [frereSoeur('Frere'), frereSoeur('Soeur', { vivant: false, descendants: [descendant('N1'), descendant('N2')] })];
+        s.patrimoine.biensPropres = 300_000;
+        s.defunt.testament = true;
+        s.legs = [legs('N1', { type: 'montant', montant: 100_000 })];
+      }),
+    );
+    expect(ligne(res, 'N1').droits).toBe(e(71_472));
+    expect(res.alertes.some((a) => a.code === 'representant_legataire')).toBe(true);
   });
 
   it('neveu légataire hors représentation : 55 % après 7 967 €', () => {
@@ -287,6 +332,32 @@ describe('Parents, fratrie et ascendants', () => {
     );
     expect(quotes(res)).toEqual({ GPp1: '1/4 en pleine propriété', GPp2: '1/4 en pleine propriété', GPm: '1/2 en pleine propriété' });
     expect(ligne(res, 'GPm').categorieFiscale).toBe('ligne_directe');
+  });
+
+  it('conjoint et un seul parent : créance d’aliments des grands-parents signalée (art. 758)', () => {
+    const res = simuler(
+      situation((s) => {
+        conjoint(s, 'marie', 60);
+        s.famille.pere.vivant = true;
+        s.famille.grandsParents = [{ id: 'GPm', nom: 'GPm', branche: 'maternelle', handicap: false }];
+        s.patrimoine.biensPropres = 100_000;
+      }),
+    );
+    expect(res.alertes.some((a) => a.code === 'creance_aliments_ascendants')).toBe(true);
+    expect(res.alertes.some((a) => a.code === 'droits_logement_conjoint')).toBe(true);
+  });
+
+  it('parents évincés par un legs universel : droit de retour signalé (art. 738-2)', () => {
+    const res = simuler(
+      situation((s) => {
+        s.famille.pere.vivant = true;
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: false }];
+        s.patrimoine.biensPropres = 100_000;
+        s.defunt.testament = true;
+        s.legs = [legs('Ami', { type: 'fraction', numerateur: 1, denominateur: 1 })];
+      }),
+    );
+    expect(res.alertes.some((a) => a.code === 'droit_retour_parents')).toBe(true);
   });
 
   it('aucun héritier des trois premiers ordres : hors périmètre', () => {

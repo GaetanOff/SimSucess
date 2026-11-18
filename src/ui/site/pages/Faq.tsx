@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { BAREME_2026 } from '../../../engine';
 import { useTitre } from '../../composants/useTitre';
-import { MARQUE } from '../../marque';
+import { DESCRIPTIONS } from '../descriptions';
 import { EnTetePage, Section } from '../composants';
 
 const QUESTIONS: { q: string; r: ReactNode }[] = [
@@ -22,14 +22,14 @@ const QUESTIONS: { q: string; r: ReactNode }[] = [
   },
   {
     q: 'Quel barème est utilisé ?',
-    r: `Le barème ${BAREME_2026.millesime} des droits de succession, des abattements et de la valeur de l’usufruit. Ces valeurs sont centralisées dans un seul fichier et doivent être vérifiées au regard des textes en vigueur à la date du décès.`,
+    r: `Le barème ${BAREME_2026.millesime} des droits de succession, des abattements et de la valeur de l’usufruit. Ces valeurs ont été vérifiées au regard des textes et de la doctrine administrative en vigueur ; elles sont inchangées par les lois de finances pour 2025 et 2026. Pour un décès survenu une autre année, le simulateur affiche un avertissement.`,
   },
   {
     q: 'Le conjoint doit-il choisir l’usufruit ou le quart en pleine propriété ?',
     r: (
       <>
         Cela dépend de son âge, de ses besoins et de la composition de la famille. Le simulateur chiffre chaque option ouverte ; le{' '}
-        <Link to="/guide/conjoint-survivant">guide</Link> en explique les conséquences. Si un enfant est issu d’une autre union, seule la pleine propriété du quart est
+        <Link to="/guide/conjoint-survivant">guide</Link> en explique les conséquences. Si un enfant est issu d’une autre union, seul le quart en pleine propriété est
         possible, sauf donation au dernier vivant.
       </>
     ),
@@ -66,7 +66,7 @@ const QUESTIONS: { q: string; r: ReactNode }[] = [
 ];
 
 export function Faq() {
-  useTitre('Questions fréquentes');
+  useTitre('Questions fréquentes', DESCRIPTIONS.faq);
   const [ouverte, setOuverte] = useState<number | null>(0);
   return (
     <>
@@ -101,7 +101,7 @@ export function Faq() {
         </ul>
         <aside className="rounded-lg border border-trait bg-carte p-5 lg:self-start">
           <p className="font-serif text-lg font-semibold text-marine">Une autre question ?</p>
-          <p className="mt-1 text-sm text-encre-2">L’équipe {MARQUE.nom} vous répond.</p>
+          <p className="mt-1 text-sm text-encre-2">Écrivez-nous depuis la page de contact.</p>
           <Link to="/contact" className="mt-3 inline-block font-medium text-marine underline underline-offset-4">
             Nous contacter →
           </Link>

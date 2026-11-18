@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { formatEuros, situationVierge } from '../../engine';
 import type { Dossier } from '../../services/dossiers';
-import { CLE_SIMULATION_V1, ErreurFormat, exporterDossier, importerDossier, lireSimulationV1, nomFichierExport } from '../../services/format';
+import { CLE_SIMULATION_V1, exporterDossier, importerDossier, lireSimulationV1, nomFichierExport } from '../../services/format';
+import { messageErreur } from '../composants/erreurs';
 import { lireFichierTexte, telecharger } from '../composants/fichiers';
 import { Modale } from '../composants/Modale';
 import { useTitre } from '../composants/useTitre';
@@ -26,16 +27,31 @@ export function TableauDeBord() {
 
   const recharger = useCallback(async () => setDossiers(await services.dossiers.lister(utilisateur.id)), [services, utilisateur.id]);
   useEffect(() => {
-    void recharger();
-  }, [recharger]);
+    let actif = true;
+    services.dossiers.lister(utilisateur.id).then((d) => actif && setDossiers(d));
+    return () => {
+      actif = false;
+    };
+  }, [services, utilisateur.id]);
 
   const resumes = useMemo(() => new Map((dossiers ?? []).map((d) => [d.id, resumer(d.situation)])), [dossiers]);
 
-  const creer = async (nom: string, modele: string) => {
-    const ex = EXEMPLES.find((x) => x.id === modele);
-    const d = await services.dossiers.creer(utilisateur.id, nom, ex ? ex.creer() : situationVierge());
-    naviguer(`/espace/dossiers/${d.id}`);
+  /** Exécute une action sur les dossiers et affiche l'éventuel échec (stockage plein…). */
+  const tenter = async (action: () => Promise<void>) => {
+    try {
+      await action();
+    } catch (err) {
+      setModal(null);
+      setMessage({ ton: 'erreur', texte: messageErreur(err) });
+    }
   };
+
+  const creer = (nom: string, modele: string) =>
+    tenter(async () => {
+      const ex = EXEMPLES.find((x) => x.id === modele);
+      const d = await services.dossiers.creer(utilisateur.id, nom, ex ? ex.creer() : situationVierge());
+      naviguer(`/espace/dossiers/${d.id}`);
+    });
 
   const importer = async (f: File) => {
     try {
@@ -44,17 +60,18 @@ export function TableauDeBord() {
       await recharger();
       setMessage({ ton: 'ok', texte: `Dossier « ${d.nom} » importé.` });
     } catch (err) {
-      setMessage({ ton: 'erreur', texte: err instanceof ErreurFormat ? err.message : 'Import impossible : fichier illisible.' });
+      setMessage({ ton: 'erreur', texte: messageErreur(err, 'Import impossible : fichier illisible.') });
     }
   };
 
-  const reprendreHeritage = async () => {
-    if (!heritage) return;
-    const d = await services.dossiers.creer(utilisateur.id, 'Simulation récupérée', heritage);
-    services.stockage.supprimer(CLE_SIMULATION_V1);
-    setHeritage(null);
-    naviguer(`/espace/dossiers/${d.id}`);
-  };
+  const reprendreHeritage = () =>
+    tenter(async () => {
+      if (!heritage) return;
+      const d = await services.dossiers.creer(utilisateur.id, 'Simulation récupérée', heritage);
+      services.stockage.supprimer(CLE_SIMULATION_V1);
+      setHeritage(null);
+      naviguer(`/espace/dossiers/${d.id}`);
+    });
 
   return (
     <div className="flex flex-col gap-6">
@@ -158,11 +175,13 @@ export function TableauDeBord() {
                   </Bouton>
                   <Bouton
                     variante="discret"
-                    onClick={async () => {
-                      await services.dossiers.dupliquer(utilisateur.id, d.id);
-                      await recharger();
-                      setMessage({ ton: 'ok', texte: `Copie de « ${d.nom} » créée : modifiez-la puis comparez les deux scénarios.` });
-                    }}
+                    onClick={() =>
+                      tenter(async () => {
+                        await services.dossiers.dupliquer(utilisateur.id, d.id);
+                        await recharger();
+                        setMessage({ ton: 'ok', texte: `Copie de « ${d.nom} » créée : modifiez-la puis comparez les deux scénarios.` });
+                      })
+                    }
                   >
                     Dupliquer
                   </Bouton>
@@ -182,16 +201,19 @@ export function TableauDeBord() {
         </ul>
       )}
 
-      <ModaleNouveau ouverte={modal?.type === 'nouveau'} onFermer={() => setModal(null)} onCreer={creer} />
+      {/* Remontée à chaque ouverture : le formulaire repart vide sans effet de réinitialisation. */}
+      <ModaleNouveau key={modal?.type === 'nouveau' ? 'ouverte' : 'fermee'} ouverte={modal?.type === 'nouveau'} onFermer={() => setModal(null)} onCreer={creer} />
       {modal?.type === 'renommer' && (
         <ModaleRenommer
           dossier={modal.dossier}
           onFermer={() => setModal(null)}
-          onValider={async (nom) => {
-            await services.dossiers.enregistrer({ ...modal.dossier, nom });
-            setModal(null);
-            await recharger();
-          }}
+          onValider={(nom) =>
+            tenter(async () => {
+              await services.dossiers.enregistrer({ ...modal.dossier, nom });
+              setModal(null);
+              await recharger();
+            })
+          }
         />
       )}
       <Modale
@@ -204,12 +226,14 @@ export function TableauDeBord() {
             <Bouton
               variante="primaire"
               className="bg-erreur hover:bg-erreur/90"
-              onClick={async () => {
-                if (modal?.type !== 'supprimer') return;
-                await services.dossiers.supprimer(utilisateur.id, modal.dossier.id);
-                setModal(null);
-                await recharger();
-              }}
+              onClick={() =>
+                tenter(async () => {
+                  if (modal?.type !== 'supprimer') return;
+                  await services.dossiers.supprimer(utilisateur.id, modal.dossier.id);
+                  setModal(null);
+                  await recharger();
+                })
+              }
             >
               Supprimer définitivement
             </Bouton>
@@ -229,12 +253,6 @@ export function TableauDeBord() {
 function ModaleNouveau({ ouverte, onFermer, onCreer }: { ouverte: boolean; onFermer: () => void; onCreer: (nom: string, modele: string) => Promise<void> }) {
   const [nom, setNom] = useState('');
   const [modele, setModele] = useState('vierge');
-  useEffect(() => {
-    if (ouverte) {
-      setNom('');
-      setModele('vierge');
-    }
-  }, [ouverte]);
   const nomParDefaut = modele === 'vierge' ? 'Nouvelle simulation' : (EXEMPLES.find((x) => x.id === modele)?.titre ?? 'Nouvelle simulation');
   return (
     <Modale

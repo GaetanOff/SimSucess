@@ -108,6 +108,7 @@ export function normaliserSituation(brut: unknown): SimulationInput {
       dettesPropres: nombre(p.dettesPropres, 0),
       dettesCommunes: nombre(p.dettesCommunes, 0),
       fraisFuneraires: nombre(p.fraisFuneraires, 0),
+      deduireForfaitFuneraire: booleen(p.deduireForfaitFuneraire, true),
     },
     donations: liste(
       brut.donations,
@@ -115,6 +116,7 @@ export function normaliserSituation(brut: unknown): SimulationInput {
         id: id(o.id),
         beneficiaireId: chaine(o.beneficiaireId, ''),
         montant: nombre(o.montant, 0),
+        montantExonere: nombre(o.montantExonere, 0),
         date: chaine(o.date, base.dateDeces),
         nature: parmi(o.nature, ['avancement_de_part', 'hors_part'] as const, 'avancement_de_part'),
       }),

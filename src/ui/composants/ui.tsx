@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 export function Carte({
   titre,
@@ -113,10 +113,8 @@ function ChampNumerique({
   const affiche = (v: number) => (Number.isFinite(v) ? (format ? formatSaisie.format(v) : String(v)) : '');
   const [texte, setTexte] = useState(() => affiche(valeur));
   const [focus, setFocus] = useState(false);
-  useEffect(() => {
-    // Hors saisie, on reformate la valeur ; une saisie illisible est conservée telle quelle pour correction.
-    if (!focus && Number.isFinite(valeur)) setTexte(affiche(valeur));
-  }, [valeur, focus]);
+  // Hors saisie, on affiche la valeur reformatée ; une saisie illisible est conservée telle quelle pour correction.
+  const affichage = focus || !Number.isFinite(valeur) ? texte : affiche(valeur);
   const erreur = invalide || !Number.isFinite(valeur) || valeur < 0;
   return (
     <Champ label={label} aide={aide} htmlFor={id} className={className}>
@@ -125,9 +123,12 @@ function ChampNumerique({
           id={id}
           inputMode="decimal"
           className={`${classeInput} chiffre text-right ${suffixe ? 'pr-9' : ''} ${erreur ? bordureErreur : bordureNormale}`}
-          value={texte}
+          value={affichage}
           aria-invalid={erreur}
-          onFocus={() => setFocus(true)}
+          onFocus={() => {
+            setTexte(affichage);
+            setFocus(true);
+          }}
           onBlur={() => setFocus(false)}
           onChange={(e) => {
             setTexte(e.target.value);

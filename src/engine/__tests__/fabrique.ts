@@ -4,8 +4,13 @@ import type { Descendant, Donation, Enfant, FrereSoeur, Legs, LigneHeritier, Lig
 
 export const DATE_DECES = '2026-09-29';
 
+/**
+ * Situation de test. Hypothèse des cas de référence : pas de déduction forfaitaire des frais funéraires
+ * (les tests qui la vérifient l'activent explicitement).
+ */
 export function situation(modifier: (s: SimulationInput) => void = () => {}): SimulationInput {
   const s = situationVierge(DATE_DECES);
+  s.patrimoine.deduireForfaitFuneraire = false;
   modifier(s);
   return s;
 }
@@ -48,7 +53,7 @@ export function conjoint(s: SimulationInput, statut: 'marie' | 'pacse' | 'concub
 }
 
 export function donation(beneficiaireId: string, montant: number, date: string, nature: Donation['nature'] = 'avancement_de_part'): Donation {
-  return { id: `don-${beneficiaireId}-${date}`, beneficiaireId, montant, date, nature };
+  return { id: `don-${beneficiaireId}-${date}`, beneficiaireId, montant, montantExonere: 0, date, nature };
 }
 
 export function legs(beneficiaireId: string, l: Partial<Legs> & Pick<Legs, 'type'>): Legs {

@@ -16,7 +16,9 @@ export function estDateIsoValide(iso: string): boolean {
 
 /**
  * Vrai si la donation date de moins de `annees` ans au jour du décès (CGI art. 784).
- * Une donation consentie exactement `annees` ans avant le décès n'est plus rappelée.
+ * Le délai se décompte de quantième à quantième ; le non-rappel suppose que la donation ait été passée
+ * « au moins quinze ans » avant : une donation consentie exactement `annees` ans avant le décès n'est plus
+ * rappelée (BOI-ENR-DMTG-10-50-50 § 200 et 210).
  */
 export function estDansLeDelai(dateDonation: string, dateDeces: string, annees: number): boolean {
   const don = parseDateIso(dateDonation);

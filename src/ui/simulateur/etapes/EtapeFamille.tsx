@@ -95,7 +95,7 @@ const LIGNEES: { valeur: Lignee; libelle: string }[] = [
 ];
 
 const LIENS_TIERS: { valeur: LienTiers; libelle: string }[] = [
-  { valeur: 'non_parent', libelle: 'Non-parent (ami, beau-enfant…)' },
+  { valeur: 'non_parent', libelle: 'Non-parent (ami, enfant du conjoint…)' },
   { valeur: 'parent_jusqu_au_4e_degre', libelle: 'Parent jusqu’au 4e degré (oncle, cousin germain…)' },
   { valeur: 'parent_au_dela_du_4e_degre', libelle: 'Parent au-delà du 4e degré' },
 ];
@@ -235,7 +235,7 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
                   <div className="pl-3">
                     <Case
                       label="Remplit les conditions d’exonération de CGI art. 796-0 ter"
-                      aide="Célibataire, veuf(ve), divorcé(e) ou séparé(e) de corps ; âgé(e) de plus de 50 ans ou infirme ; domicilié(e) avec le défunt pendant les 5 années précédant le décès."
+                      aide="Célibataire, veuf(ve), divorcé(e) ou séparé(e) de corps ; âgé(e) de plus de 50 ans ou atteint(e) d’une infirmité l’empêchant de travailler ; constamment domicilié(e) avec le défunt pendant les 5 années précédant le décès. Conditions non contrôlées par le simulateur."
                       coche={f.exonerationCohabitation}
                       onChange={(v) => maj((s) => (s.famille.freresSoeurs[i]!.exonerationCohabitation = v))}
                     />
@@ -295,7 +295,7 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
 
       <Carte
         titre="Autres bénéficiaires"
-        sousTitre="Légataires ou donataires hors de la famille saisie ci-dessus (ami, beau-enfant, cousin…)."
+        sousTitre="Légataires ou donataires hors de la famille saisie ci-dessus (ami, enfant du conjoint, cousin…)."
         actions={
           <Bouton
             onClick={() =>

@@ -11,9 +11,20 @@ export interface Dossier {
   situation: SimulationInput;
 }
 
+/** Le dossier a été modifié ailleurs (autre onglet, autre appareil) depuis sa lecture. */
+export class ErreurConflit extends Error {
+  constructor() {
+    super('Ce dossier a été modifié dans un autre onglet depuis son ouverture.');
+    this.name = 'ErreurConflit';
+  }
+}
+
 /**
  * Dépôt des dossiers de simulation d'un utilisateur. Interface asynchrone pour pouvoir brancher
  * un service distant sans modifier l'interface utilisateur.
+ *
+ * `enregistrer` applique un contrôle de concurrence optimiste : le dossier transmis doit porter la date
+ * de modification de la version enregistrée, sinon une `ErreurConflit` est levée.
  */
 export interface DepotDossiers {
   lister(proprietaireId: string): Promise<Dossier[]>;
@@ -50,7 +61,7 @@ export function creerDepotLocal(
 
   return {
     async lister(p) {
-      return charger(p).sort(parDateDecroissante);
+      return charger(p).toSorted(parDateDecroissante);
     },
     async obtenir(p, id) {
       return charger(p).find((d) => d.id === id) ?? null;
@@ -63,7 +74,9 @@ export function creerDepotLocal(
     },
     async enregistrer(dossier) {
       const liste = charger(dossier.proprietaireId);
-      if (!liste.some((d) => d.id === dossier.id)) throw new Error('Dossier introuvable');
+      const actuel = liste.find((d) => d.id === dossier.id);
+      if (!actuel) throw new Error('Dossier introuvable');
+      if (actuel.modifieLe !== dossier.modifieLe) throw new ErreurConflit();
       const maj: Dossier = { ...dossier, nom: dossier.nom.trim() || 'Sans titre', modifieLe: maintenant() };
       sauver(dossier.proprietaireId, liste.map((d) => (d.id === dossier.id ? maj : d)));
       return maj;

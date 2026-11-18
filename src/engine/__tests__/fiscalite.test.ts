@@ -43,6 +43,53 @@ describe('Rappel fiscal — CGI art. 784', () => {
     expect(c.droits).toBe(e(20_000));
   });
 
+  it('une donation à un tiers n’entame pas l’abattement de 1 594 €, propre aux successions (BOI-ENR-DMTG-10-50-50 § 240)', () => {
+    /* Donation de 5 000 € en 2020 puis legs de 11 594 € : (11 594 − 1 594) × 60 % = 6 000 €. */
+    const res = simuler(
+      situation((s) => {
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: false }];
+        s.patrimoine.biensPropres = 100_000;
+        s.donations = [donation('Ami', 5_000, '2020-01-01', 'hors_part')];
+        s.defunt.testament = true;
+        s.legs = [legs('Ami', { type: 'montant', montant: 11_594 })];
+      }),
+    );
+    expect(ligne(res, 'Ami').abattementConsommeParDonations).toBe(0);
+    expect(ligne(res, 'Ami').droits).toBe(e(6_000));
+  });
+
+  it('petit-enfant : la donation a utilisé l’abattement de 31 865 € (art. 790 B), puis les tranches basses', () => {
+    /*
+     * Donation de 40 000 € en 2020 : 8 135 € au-delà de l'abattement 790 B occupent les tranches basses.
+     * Legs de 20 000 € − 1 594 € = 18 406 € taxés sur [8 135 ; 26 541] :
+     *   3 974 × 10 % + 3 823 × 15 % + 10 609 × 20 % = 397,40 + 573,45 + 2 121,80 = 3 092,65 → 3 093 €.
+     */
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A', { descendants: [descendant('PE')] })];
+        s.patrimoine.biensPropres = 200_000;
+        s.donations = [donation('PE', 40_000, '2020-01-01', 'hors_part')];
+        s.defunt.testament = true;
+        s.legs = [legs('PE', { type: 'montant', montant: 20_000 })];
+      }),
+    );
+    const pe = ligne(res, 'PE');
+    expect(pe.abattementApplique).toBe(e(1_594));
+    expect(pe.droits).toBe(e(3_093));
+  });
+
+  it('la part exonérée d’un don de sommes d’argent (art. 790 G) n’est pas rappelée', () => {
+    const res = simuler(
+      situation((s) => {
+        s.famille.enfants = [enfant('A')];
+        s.patrimoine.biensPropres = 200_000;
+        s.donations = [{ ...donation('A', 50_000, '2020-01-01', 'hors_part'), montantExonere: 31_865 }];
+      }),
+    );
+    expect(ligne(res, 'A').donationsRappelees).toBe(e(18_135));
+    expect(ligne(res, 'A').abattementApplique).toBe(e(81_865));
+  });
+
   it('une donation de plus de 15 ans n’est pas rappelée', () => {
     const res = simuler(
       situation((s) => {
@@ -138,5 +185,38 @@ describe('Abattements particuliers et exonérations', () => {
     /* 11 594 − 1 594 = 10 000 € ; 60 % → 6 000 € ; 55 % → 5 500 €. */
     expect(ligne(res, 'Ami').droits).toBe(e(6_000));
     expect(ligne(res, 'Cousin').droits).toBe(e(5_500));
+  });
+
+  it('représentant dont la fraction d’abattement est inférieure à 1 594 € : 1 594 € (BOI-ENR-DMTG-10-50-20 § 220)', () => {
+    /* Frère vivant + sœur prédécédée laissant 10 enfants : 15 932 / 10 = 1 593,20 € < 1 594 €. */
+    const res = simuler(
+      situation((s) => {
+        s.famille.freresSoeurs = [
+          frereSoeur('Frere'),
+          frereSoeur('Soeur', { vivant: false, descendants: Array.from({ length: 10 }, (_, i) => descendant(`N${i}`)) }),
+        ];
+        s.patrimoine.biensPropres = 400_000;
+      }),
+    );
+    expect(ligne(res, 'N0').abattementLegal).toBe(e(1_594));
+  });
+
+  it('la base taxable est arrondie à l’euro le plus proche (CGI art. 1649 undecies)', () => {
+    const c = calculerDroits({ valeurRecue: e(116_000.6), abattement: e(100_000), donationsRappelees: 0, tarif: LD });
+    expect(c.baseTaxable).toBe(e(16_001));
+  });
+
+  it('tiers handicapé : 159 325 € sans cumul avec l’abattement de 1 594 € (BOI-ENR-DMTG-10-50-20 § 190)', () => {
+    /* Legs de 200 000 € ; (200 000 − 159 325) × 60 % = 24 405 €. */
+    const res = simuler(
+      situation((s) => {
+        s.famille.tiers = [{ id: 'Ami', nom: 'Ami', lien: 'non_parent', handicap: true }];
+        s.patrimoine.biensPropres = 300_000;
+        s.defunt.testament = true;
+        s.legs = [legs('Ami', { type: 'montant', montant: 200_000 })];
+      }),
+    );
+    expect(ligne(res, 'Ami').abattementLegal).toBe(e(159_325));
+    expect(ligne(res, 'Ami').droits).toBe(e(24_405));
   });
 });

@@ -20,7 +20,7 @@ export const LIBELLES_HORS_PERIMETRE: Record<CasHorsPerimetre, { titre: string; 
   },
   adoptionSimple: {
     titre: 'Enfant adopté en la forme simple',
-    message: 'Adoption simple : non gérée (C. civ. art. 368 ; fiscalité de CGI art. 786). L’enfant adopté simple est traité comme un enfant par le sang.',
+    message: 'Adoption simple : non gérée (C. civ. art. 365 ; fiscalité de CGI art. 786). L’enfant adopté simple est traité comme un enfant par le sang.',
   },
   dutreil: {
     titre: 'Pacte Dutreil',

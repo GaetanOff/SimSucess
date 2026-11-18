@@ -39,7 +39,7 @@ export const EXEMPLES: { id: string; titre: string; creer: () => SimulationInput
   },
   {
     id: 'communaute-usufruit',
-    titre: 'Marié en communauté, 2 enfants communs, usufruit total',
+    titre: 'Marié en communauté, 2 enfants communs, usufruit de la totalité',
     creer: () =>
       base((s) => {
         s.famille.conjoint = { id: 'ex-conjoint', nom: 'Claire', statut: 'marie', age: 70, handicap: false };
@@ -101,7 +101,7 @@ export const EXEMPLES: { id: string; titre: string; creer: () => SimulationInput
         s.famille.enfants = [enfant('ex-a', 'Alice'), enfant('ex-b', 'Bruno')];
         s.patrimoine.biensPropres = 500_000;
         const annee = Number(s.dateDeces.slice(0, 4)) - 10;
-        s.donations = [{ id: 'ex-don', beneficiaireId: 'ex-a', montant: 80_000, date: `${annee}${s.dateDeces.slice(4)}`, nature: 'avancement_de_part' }];
+        s.donations = [{ id: 'ex-don', beneficiaireId: 'ex-a', montant: 80_000, montantExonere: 0, date: `${annee}${s.dateDeces.slice(4)}`, nature: 'avancement_de_part' }];
       }),
   },
   {

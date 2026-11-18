@@ -1,7 +1,7 @@
 import type { Bareme } from './config/bareme-2026';
 import { Fraction } from './fraction';
 import { fractionsReserve } from './reserve';
-import { construireSouches, partagerFratrie, partagerParSouche, type PartSouche, type Souche } from './souches';
+import { construireSouches, partagerParSouche, type PartSouche, type Souche } from './souches';
 import type { Alerte, Enfant, Famille, Id, LigneEtape, OptionConjoint, Quote } from './types';
 
 export const LIBELLES_OPTIONS: Record<OptionConjoint, string> = {
@@ -26,6 +26,8 @@ export interface Devolution {
   quotes: Map<Id, Quote>;
   /** Informations de représentation (descendants et fratrie). */
   representation: Map<Id, PartSouche>;
+  /** Nombre de souches de la fratrie venant à la succession (0 hors du 2e ordre). */
+  nombreSouchesFratrie: number;
   /** Groupe des descendants, pour le rapport civil. */
   groupeDescendants: { souches: Souche[]; pp: Fraction; np: Fraction } | null;
   optionsConjoint: OptionConjoint[];
@@ -62,9 +64,20 @@ export function devoluer(params: {
   let optionRetenue: OptionConjoint | null = null;
   let groupeDescendants: Devolution['groupeDescendants'] = null;
   let ordre: Ordre;
+  let nombreSouchesFratrie = 0;
 
   const conjoint = famille.conjoint;
   const conjointHeritier = conjoint?.statut === 'marie' ? conjoint : null;
+  if (conjointHeritier) {
+    alertes.push({
+      niveau: 'info',
+      code: 'droits_logement_conjoint',
+      message:
+        'Le conjoint dispose d’un droit temporaire et gratuit au logement pendant un an (C. civ. art. 763) et peut demander, dans l’année, un droit viager d’habitation et d’usage sur le logement et son mobilier, dont la valeur s’impute sur ses droits (art. 764 et 765). Ces droits ne sont pas calculés.',
+      articles: ['C. civ. art. 763', 'C. civ. art. 764', 'C. civ. art. 765'],
+      etape: 'options',
+    });
+  }
   if (conjoint && !conjointHeritier) {
     alertes.push({
       niveau: 'info',
@@ -96,14 +109,14 @@ export function devoluer(params: {
         lignes.push({ texte: 'Donation au dernier vivant : options de l’article 1094-1 ouvertes au conjoint.' });
       } else if (tousCommuns) {
         optionsConjoint = ['usufruit_total', 'quart_pp'];
-        articles.push('C. civ. art. 757', 'C. civ. art. 758-4');
+        articles.push('C. civ. art. 757', 'C. civ. art. 758-3');
         lignes.push({ texte: 'Tous les enfants sont issus des deux époux : option entre l’usufruit de la totalité et 1/4 en pleine propriété.' });
       } else {
         optionsConjoint = ['quart_pp'];
         articles.push('C. civ. art. 757');
         lignes.push({ texte: 'Au moins un enfant n’est pas issu des deux époux : le conjoint recueille 1/4 en pleine propriété, sans option.' });
       }
-      optionRetenue = choisirOption(optionsConjoint, optionDemandee, alertes);
+      optionRetenue = choisirOption(optionsConjoint, optionDemandee, alertes, donationDernierVivant);
       lignes.push({ libelle: 'Option retenue pour le conjoint', texte: LIBELLES_OPTIONS[optionRetenue] });
 
       const quart = Fraction.fromTuple(bareme.civil.conjointQuartPleinePropriete);
@@ -152,14 +165,6 @@ export function devoluer(params: {
         articles.push('C. civ. art. 1094');
         quotes.set(conjointHeritier.id, quotePP(Fraction.UN));
         lignes.push({ texte: 'Pas de descendant et donation au dernier vivant : le conjoint recueille la totalité en pleine propriété.' });
-        if (parents.length > 0) {
-          alertes.push({
-            niveau: 'info',
-            code: 'droit_retour_parents',
-            message: 'Les père et mère conservent un droit de retour légal sur les biens qu’ils avaient donnés au défunt (C. civ. art. 738-2). Il n’est pas calculé.',
-            articles: ['C. civ. art. 738-2'],
-          });
-        }
       } else if (parents.length > 0) {
         // Art. 757-1 : conjoint en concours avec les père et mère.
         ordre = 'conjoint_et_parents';
@@ -188,11 +193,13 @@ export function devoluer(params: {
           articles: ['C. civ. art. 757-3'],
         });
       }
-      if (parents.length === 0 && famille.grandsParents.length > 0) {
+      // Art. 758 : créance d'aliments des autres ascendants lorsque le conjoint recueille la totalité ou les 3/4.
+      if ((donationDernierVivant || parents.length <= 1) && famille.grandsParents.length > 0) {
         alertes.push({
           niveau: 'info',
           code: 'creance_aliments_ascendants',
-          message: 'Les ascendants autres que les père et mère, dans le besoin, disposent d’une créance d’aliments contre la succession (C. civ. art. 758). Elle n’est pas calculée.',
+          message:
+            'Le conjoint recueillant la totalité ou les trois quarts des biens, les ascendants autres que les père et mère, s’ils sont dans le besoin, disposent d’une créance d’aliments contre la succession (C. civ. art. 758). Elle n’est pas calculée.',
           articles: ['C. civ. art. 758'],
         });
       }
@@ -203,17 +210,18 @@ export function devoluer(params: {
       const partParent = Fraction.fromTuple(bareme.civil.parentEnConcoursAvecFratrie);
       for (const p of parents) quotes.set(p.id, quotePP(partParent));
       const partFratrie = Fraction.UN.moins(partParent.fois(parents.length));
-      const { parts, mixte } = partagerFratrie(souchesFratrie, partFratrie);
-      representation = parts;
-      for (const [id, part] of parts) quotes.set(id, quotePP(part.fraction));
-      if (mixte) articles.push('C. civ. art. 752-2');
+      // Depuis la loi du 3 décembre 2001, demi-frères et demi-sœurs ont les mêmes droits que les germains :
+      // partage par tête, ou par souche en cas de représentation (art. 752-2 et 753).
+      representation = partagerParSouche(souchesFratrie, partFratrie);
+      nombreSouchesFratrie = souchesFratrie.length;
+      for (const [id, part] of representation) quotes.set(id, quotePP(part.fraction));
+      if (souchesFratrie.some((s) => !s.vivant)) articles.push('C. civ. art. 752-2', 'C. civ. art. 753');
       lignes.push({
         texte:
           (parents.length
             ? `${parents.length} parent(s) survivant(s) : ${partParent.toString()} chacun. `
             : 'Père et mère prédécédés. ') +
-          `Frères et sœurs (et leurs représentants) : ${partFratrie.toString()}` +
-          (mixte ? ', divisé par moitié entre lignes paternelle et maternelle (demi-frères / demi-sœurs).' : ', partagé par souche.'),
+          `Frères et sœurs (et leurs représentants) : ${partFratrie.toString()}, partagé par souche, sans distinguer germains, consanguins et utérins.`,
       });
     } else if (parents.length > 0) {
       ordre = 'parents';
@@ -259,21 +267,23 @@ export function devoluer(params: {
         niveau: 'hors_perimetre',
         code: 'collateraux_ordinaires',
         message:
-          'Aucun héritier des trois premiers ordres : la succession revient aux collatéraux ordinaires (oncles, tantes, cousins… jusqu’au 6e degré, art. 745) ou, à défaut, à l’État (art. 539 et 768). Ce cas n’est pas géré par le simulateur.',
-        articles: ['C. civ. art. 745', 'C. civ. art. 539'],
+          'Aucun héritier des trois premiers ordres : la succession revient aux collatéraux ordinaires (oncles, tantes, cousins… jusqu’au 6e degré, art. 745) ou, à défaut, à l’État (art. 539, 724 et 811). Ce cas n’est pas géré par le simulateur.',
+        articles: ['C. civ. art. 745', 'C. civ. art. 539', 'C. civ. art. 811'],
         etape: 'famille',
       });
     }
   }
 
-  return { ordre, quotes, representation, groupeDescendants, optionsConjoint, optionRetenue, lignes, articles, alertes };
+  return { ordre, quotes, representation, nombreSouchesFratrie, groupeDescendants, optionsConjoint, optionRetenue, lignes, articles, alertes };
 }
 
 /**
  * Retient l'option demandée si elle est ouverte ; à défaut, la première option ouverte.
- * Sans option exprimée, le conjoint est réputé avoir opté pour l'usufruit (C. civ. art. 758-4).
+ * Option légale (art. 757) : le conjoint qui ne prend pas parti dans les trois mois d'une invitation écrite
+ * d'un héritier (art. 758-3), ou qui décède sans avoir opté (art. 758-4), est réputé avoir choisi l'usufruit.
+ * Donation au dernier vivant : aucune option par défaut n'est prévue par la loi ; l'usufruit est une hypothèse.
  */
-function choisirOption(ouvertes: OptionConjoint[], demandee: OptionConjoint | null, alertes: Alerte[]): OptionConjoint {
+function choisirOption(ouvertes: OptionConjoint[], demandee: OptionConjoint | null, alertes: Alerte[], ddv: boolean): OptionConjoint {
   const defaut = ouvertes[0]!;
   if (demandee && ouvertes.includes(demandee)) return demandee;
   if (demandee) {
@@ -288,8 +298,10 @@ function choisirOption(ouvertes: OptionConjoint[], demandee: OptionConjoint | nu
     alertes.push({
       niveau: 'info',
       code: 'option_par_defaut',
-      message: `Aucune option exprimée : « ${LIBELLES_OPTIONS[defaut]} » est retenue par défaut (à défaut d’option, le conjoint est réputé avoir opté pour l’usufruit, C. civ. art. 758-4).`,
-      articles: ['C. civ. art. 758-4'],
+      message: ddv
+        ? `Aucune option exprimée : « ${LIBELLES_OPTIONS[defaut]} » est retenue à titre d’hypothèse (la loi ne prévoit pas d’option par défaut pour la donation au dernier vivant).`
+        : `Aucune option exprimée : « ${LIBELLES_OPTIONS[defaut]} » est retenue (le conjoint est réputé avoir opté pour l’usufruit faute d’avoir pris parti dans les trois mois d’une invitation écrite d’un héritier, ou s’il décède sans avoir opté).`,
+      articles: ddv ? ['C. civ. art. 1094-1'] : ['C. civ. art. 758-3', 'C. civ. art. 758-4'],
       etape: 'options',
     });
   }

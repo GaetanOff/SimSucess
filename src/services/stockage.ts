@@ -1,7 +1,16 @@
 /**
- * Abstraction du stockage clé / valeur. L'implémentation navigateur s'appuie sur localStorage ;
- * tout accès est protégé (navigation privée, stockage bloqué) et bascule sur une mémoire volatile.
+ * Abstraction du stockage clé / valeur. L'implémentation navigateur s'appuie sur localStorage.
+ * Si celui-ci est indisponible dès le départ (stockage bloqué, certains modes privés), une mémoire
+ * volatile le remplace. S'il est disponible mais refuse une écriture (quota dépassé), l'erreur est
+ * remontée (`ErreurStockage`) pour que l'interface signale l'échec au lieu de perdre la donnée en silence.
  */
+
+export class ErreurStockage extends Error {
+  constructor(message = 'Le stockage du navigateur est plein ou inaccessible : la modification n’a pas été enregistrée. Exportez vos dossiers puis libérez de l’espace.') {
+    super(message);
+    this.name = 'ErreurStockage';
+  }
+}
 export interface Stockage {
   lire(cle: string): string | null;
   ecrire(cle: string, valeur: string): void;
@@ -17,39 +26,43 @@ export function stockageMemoire(initial: Record<string, string> = {}): Stockage 
   };
 }
 
-export function stockageNavigateur(): Stockage {
-  const secours = stockageMemoire();
-  const ls = (): globalThis.Storage | null => {
-    try {
-      return globalThis.localStorage ?? null;
-    } catch {
-      return null;
-    }
-  };
+/** localStorage s'il est utilisable (essai d'écriture), sinon `null`. */
+function localStorageUtilisable(): globalThis.Storage | null {
+  try {
+    const ls = globalThis.localStorage;
+    if (!ls) return null;
+    const cle = 'simsuccess:sonde';
+    ls.setItem(cle, '1');
+    ls.removeItem(cle);
+    return ls;
+  } catch {
+    return null;
+  }
+}
+
+export function stockageNavigateur(ls: globalThis.Storage | null = localStorageUtilisable()): Stockage {
+  if (!ls) return stockageMemoire();
   return {
     lire(cle) {
       try {
-        return ls()?.getItem(cle) ?? secours.lire(cle);
+        return ls.getItem(cle);
       } catch {
-        return secours.lire(cle);
+        return null;
       }
     },
     ecrire(cle, valeur) {
       try {
-        const s = ls();
-        if (s) s.setItem(cle, valeur);
-        else secours.ecrire(cle, valeur);
+        ls.setItem(cle, valeur);
       } catch {
-        secours.ecrire(cle, valeur);
+        throw new ErreurStockage();
       }
     },
     supprimer(cle) {
       try {
-        ls()?.removeItem(cle);
+        ls.removeItem(cle);
       } catch {
         /* ignoré */
       }
-      secours.supprimer(cle);
     },
   };
 }

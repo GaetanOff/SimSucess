@@ -11,6 +11,10 @@ function detailValeur(h: LigneHeritier): string | null {
   return morceaux.length ? morceaux.join(', ') : null;
 }
 
+/** La valeur reçue est l'assiette des droits, qui peut différer de la part civile nominale. */
+const AIDE_VALEUR_FISCALE =
+  'Assiette des droits : usufruit et nue-propriété valorisés selon l’âge de l’usufruitier (CGI art. 669), frais funéraires au forfait de 1 500 € (CGI art. 775).';
+
 export function TableauHeritiers({ resultat }: { resultat: Resultat }) {
   const { heritiers } = resultat;
   const totalRecu = heritiers.reduce((a, h) => a + h.valeurRecue, 0);
@@ -25,7 +29,7 @@ export function TableauHeritiers({ resultat }: { resultat: Resultat }) {
           </div>
           <p className="mt-0.5 text-sm text-encre-2">{h.partCivile}</p>
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-            <dt className="text-encre-3">Valeur reçue</dt>
+            <dt className="text-encre-3" title={AIDE_VALEUR_FISCALE}>Valeur fiscale reçue</dt>
             <dd className="text-right"><Montant v={h.valeurRecue} /></dd>
             {h.exonere ? (
               <>
@@ -58,7 +62,9 @@ export function TableauHeritiers({ resultat }: { resultat: Resultat }) {
           <tr className="border-b-2 border-marine/80 text-left text-xs uppercase tracking-wide text-encre-3">
             <th className="py-2 pr-3 font-semibold">Bénéficiaire</th>
             <th className="py-2 pr-3 font-semibold">Part civile</th>
-            <th className="py-2 pr-3 text-right font-semibold">Valeur reçue</th>
+            <th className="py-2 pr-3 text-right font-semibold" title={AIDE_VALEUR_FISCALE}>
+              Valeur fiscale reçue
+            </th>
             <th className="py-2 pr-3 text-right font-semibold">Abattement</th>
             <th className="py-2 pr-3 text-right font-semibold">Base taxable</th>
             <th className="py-2 pr-3 text-right font-semibold">Droits dus</th>

@@ -6,7 +6,7 @@ import type { Alerte, Etape, Id, Legs, Reserve } from './types';
 /**
  * Réserve héréditaire et quotité disponible.
  * - Descendants : C. civ. art. 913 (1 enfant → QD 1/2 ; 2 → 1/3 ; 3 et plus → 1/4). Les enfants se
- *   comptent par souche : un prédécédé représenté compte pour un (art. 913 al. 2).
+ *   comptent par souche : un prédécédé représenté compte pour un (art. 913-1).
  * - À défaut de descendant, le conjoint marié non divorcé est réservataire pour 1/4 (art. 914-1).
  * - Depuis la loi du 23 juin 2006, les ascendants ne sont plus réservataires.
  */

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { BAREME_2026, LIBELLES_HORS_PERIMETRE } from '../../../engine';
 import { useTitre } from '../../composants/useTitre';
+import { DESCRIPTIONS } from '../descriptions';
 import { EnTetePage, LienBouton, Section, TitreSection } from '../composants';
 
 const GROUPES: { titre: string; points: string[] }[] = [
@@ -10,7 +11,7 @@ const GROUPES: { titre: string; points: string[] }[] = [
       'Défunt marié, pacsé, en concubinage, célibataire, veuf ou divorcé',
       'Enfants communs ou issus d’une autre union',
       'Enfants prédécédés représentés par leurs descendants, sur plusieurs générations',
-      'Père et mère, frères et sœurs germains, consanguins ou utérins, neveux et nièces',
+      'Père et mère, frères et sœurs (demi-frères et demi-sœurs compris, à parts égales), neveux et nièces',
       'Grands-parents par branche paternelle et maternelle',
       'Légataires extérieurs à la famille',
     ],
@@ -34,7 +35,7 @@ const GROUPES: { titre: string; points: string[] }[] = [
       'Barème en ligne directe, frères et sœurs, 55 % et 60 %',
       `Rappel des donations de moins de ${BAREME_2026.rappelFiscalAnnees} ans`,
       'Valorisation de l’usufruit et de la nue-propriété selon l’âge',
-      'Exonération des frères et sœurs sous conditions',
+      'Exonération des frères et sœurs (conditions de l’art. 796-0 ter déclarées par l’utilisateur)',
     ],
   },
   {
@@ -44,14 +45,14 @@ const GROUPES: { titre: string; points: string[] }[] = [
       'Comparaison de deux scénarios côte à côte',
       'Comparaison chiffrée des options du conjoint',
       'Détail pas à pas avec articles de loi',
-      'Impression et export PDF',
+      'Impression et PDF via la boîte d’impression du navigateur',
       'Export et import des dossiers en fichier',
     ],
   },
 ];
 
 export function Fonctionnalites() {
-  useTitre('Fonctionnalités');
+  useTitre('Fonctionnalités', DESCRIPTIONS.fonctionnalites);
   return (
     <>
       <EnTetePage surtitre="Fonctionnalités" titre="Un calcul complet, et chaque étape expliquée">
