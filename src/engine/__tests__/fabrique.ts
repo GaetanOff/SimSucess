@@ -1,6 +1,6 @@
 /** Aides à la construction de situations pour les tests. Les identifiants sont les noms. */
 import { situationVierge } from '../situation';
-import type { Descendant, Donation, Enfant, FrereSoeur, Legs, LigneHeritier, Lignee, Resultat, SimulationInput } from '../types';
+import type { ContratAssuranceVie, Descendant, Donation, Enfant, FrereSoeur, Legs, LigneHeritier, Lignee, Resultat, SimulationInput } from '../types';
 
 export const DATE_DECES = '2026-09-29';
 
@@ -58,6 +58,22 @@ export function donation(beneficiaireId: string, montant: number, date: string, 
 
 export function legs(beneficiaireId: string, l: Partial<Legs> & Pick<Legs, 'type'>): Legs {
   return { id: `legs-${beneficiaireId}`, beneficiaireId, numerateur: 1, denominateur: 1, montant: 0, ...l };
+}
+
+/** Contrat d'assurance-vie ; `beneficiaires` : [identifiant, quote-part en %]. */
+export function contrat(
+  id: string,
+  montants: { capital: number; avant70?: number; apres70?: number },
+  beneficiaires: [string, number][],
+): ContratAssuranceVie {
+  return {
+    id,
+    libelle: id,
+    capitalDeces: montants.capital,
+    primesAvant70: montants.avant70 ?? 0,
+    primesApres70: montants.apres70 ?? 0,
+    beneficiaires: beneficiaires.map(([personneId, quotePartPourcent]) => ({ personneId, quotePartPourcent })),
+  };
 }
 
 /** Récupère la ligne d'un héritier ou échoue. */

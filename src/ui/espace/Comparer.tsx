@@ -102,7 +102,7 @@ function ResultatComparaison({ a, b, rA, rB }: { a: Dossier; b: Dossier; rA: Res
   const indicateurs: [string, number, number][] = [
     ['Actif net successoral', Math.max(0, rA.liquidation!.actifNet), Math.max(0, rB.liquidation!.actifNet)],
     ['Part du survivant hors succession', rA.liquidation!.partNetteSurvivant, rB.liquidation!.partNetteSurvivant],
-    ['Droits de succession', rA.totalDroits, rB.totalDroits],
+    ['Droits de succession et prélèvements', rA.totalDroits, rB.totalDroits],
     ['Net transmis aux bénéficiaires', rA.totalNet, rB.totalNet],
   ];
 
@@ -152,7 +152,7 @@ function ResultatComparaison({ a, b, rA, rB }: { a: Dossier; b: Dossier; rA: Res
         </div>
       </Carte>
 
-      <Carte titre="Par bénéficiaire" sousTitre="Valeurs fiscales reçues et droits dus.">
+      <Carte titre="Par bénéficiaire" sousTitre="Valeurs fiscales reçues (succession et assurance-vie), droits et prélèvements dus.">
         <div className="-mx-5 overflow-x-auto px-5">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
@@ -172,10 +172,10 @@ function ResultatComparaison({ a, b, rA, rB }: { a: Dossier; b: Dossier; rA: Res
                     <div className="font-medium text-encre">{l.nom}</div>
                     <div className="text-xs text-encre-3">{l.lien}</div>
                   </td>
-                  <td className={td}>{l.a ? formatEuros(l.a.valeurRecue) : '—'}</td>
-                  <td className={td}>{l.a ? (l.a.exonere ? 'Exonéré' : formatEuros(l.a.droits)) : '—'}</td>
-                  <td className={td}>{l.b ? formatEuros(l.b.valeurRecue) : '—'}</td>
-                  <td className={td}>{l.b ? (l.b.exonere ? 'Exonéré' : formatEuros(l.b.droits)) : '—'}</td>
+                  <td className={td}>{l.a ? formatEuros(l.a.valeurTotale) : '—'}</td>
+                  <td className={td}>{l.a ? (l.a.exonere ? 'Exonéré' : formatEuros(l.a.totalDu)) : '—'}</td>
+                  <td className={td}>{l.b ? formatEuros(l.b.valeurTotale) : '—'}</td>
+                  <td className={td}>{l.b ? (l.b.exonere ? 'Exonéré' : formatEuros(l.b.totalDu)) : '—'}</td>
                   <td className={`${td} font-medium`}>{ecart(l.a?.netPercu ?? 0, l.b?.netPercu ?? 0)}</td>
                 </tr>
               ))}

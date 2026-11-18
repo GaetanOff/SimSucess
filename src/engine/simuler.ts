@@ -1,4 +1,5 @@
 import { construireAnnuaire, type Fiche } from './annuaire';
+import { calculerAssuranceVie, etapeAssuranceVieBeneficiaire } from './assuranceVie';
 import { BAREME_2026, type Bareme } from './config/bareme-2026';
 import { estDansLeDelai } from './dates';
 import { descriptionMontants, repartirAvecConjoint } from './conjoint';
@@ -32,7 +33,9 @@ interface ValeursNominales {
  *  4. dévolution légale de la masse restante (C. civ. art. 731 et s.) ;
  *  5. rapport civil des donations entre descendants (C. civ. art. 843 et s.) ;
  *  6. valorisation fiscale du démembrement (CGI art. 669) ;
- *  7. droits de succession par bénéficiaire (CGI art. 777 et s.).
+ *  7. assurance-vie : capitaux hors succession (C. assur. art. L132-12), prélèvement de CGI art. 990 I et
+ *     primes versées après 70 ans soumises aux droits de succession (CGI art. 757 B) ;
+ *  8. droits de succession par bénéficiaire (CGI art. 777 et s.).
  */
 export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): Resultat {
   const alertesValidation = valider(input, bareme);
@@ -270,11 +273,27 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
   const masseFiscale = Math.max(0, masseDevolue + (Math.max(0, liq.liquidation.actifNetFiscal) - actifNet));
   const fiscal = (montant: Cents) => (masseDevolue > 0 && masseFiscale !== masseDevolue ? mulDiv(montant, masseFiscale, masseDevolue) : montant);
 
-  // 7. Fiscalité par bénéficiaire
-  const beneficiaires = [...annuaire.keys()].filter((id) => dev.quotes.has(id) || legsParBeneficiaire.has(id));
+  // 7. Assurance-vie : hors succession, elle ne modifie ni la liquidation, ni la réserve, ni la dévolution.
+  const av = calculerAssuranceVie({
+    contrats: input.contratsAssuranceVie,
+    annuaire,
+    estExonere: (id) => {
+      const f = annuaire.get(id);
+      return f ? profilFiscal(f, undefined, bareme).exonere : false;
+    },
+    reservataires: res.reserve.nombreEnfants > 0 || res.reserve.conjointReservataire,
+    actifNet,
+    bareme,
+  });
+  alertes.push(...av.alertes);
+  if (av.etape) etapes.push(av.etape);
+
+  // 8. Fiscalité par bénéficiaire
+  const beneficiaires = [...annuaire.keys()].filter((id) => dev.quotes.has(id) || legsParBeneficiaire.has(id) || av.parBeneficiaire.has(id));
   const heritiers: LigneHeritier[] = [];
   for (const id of beneficiaires) {
     const fiche = annuaire.get(id)!;
+    const heritierOuLegataire = dev.quotes.has(id) || legsParBeneficiaire.has(id);
     const v = valeurs.get(id) ?? { pp: 0, us: 0, np: 0 };
     const quote = dev.quotes.get(id) ?? { pp: Fraction.ZERO, us: Fraction.ZERO, np: Fraction.ZERO };
     const valeurLegs = legsParBeneficiaire.get(id) ?? 0;
@@ -305,10 +324,17 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     // reliquat de l'abattement (l'abattement personnel ne se substitue pas à la fraction du représenté, § 220).
     const doubleLiquidation =
       !profil.exonere && representation?.parRepresentation === true && valeurLegs > 0 && (fiche.role === 'neveu_niece' || fiche.role === 'descendant_fratrie');
+    // Primes d'assurance-vie versées après 70 ans (CGI art. 757 B) : taxées avec la part successorale, sous le même
+    // abattement (BOI-ENR-DMTG-10-10-20-20 § 230). La représentation ne jouant pas en assurance-vie, un représentant
+    // les voit liquidées à part, avec son abattement et son tarif personnels (§ 250 et 260), sans la fraction
+    // d'abattement du représenté (§ 280).
+    const detailAv = av.parBeneficiaire.get(id) ?? null;
+    const taxable757B = profil.exonere ? 0 : (detailAv?.taxable757B ?? 0);
+    const doubleLiquidationAv = taxable757B > 0 && representation?.parRepresentation === true;
     const calculLegal = profil.exonere
       ? null
       : calculerDroits({
-          valeurRecue: doubleLiquidation ? valeurRecue - valeurLegs : valeurRecue,
+          valeurRecue: (doubleLiquidation ? valeurRecue - valeurLegs : valeurRecue) + (doubleLiquidationAv ? 0 : taxable757B),
           abattement: profil.abattement,
           donationsRappelees,
           donations: [
@@ -327,16 +353,26 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
             tarif: profilLegs.tarif,
           })
         : null;
-    const calcul: CalculDroits | null =
-      calculLegal && calculLegs
-        ? {
-            ...calculLegal,
-            abattementApplique: calculLegal.abattementApplique + calculLegs.abattementApplique,
-            baseTaxable: calculLegal.baseTaxable + calculLegs.baseTaxable,
-            droits: calculLegal.droits + calculLegs.droits,
-            tranches: [...calculLegal.tranches, ...calculLegs.tranches],
-          }
-        : calculLegal;
+    const profilAv = doubleLiquidationAv ? profilFiscal(fiche, undefined, bareme) : null;
+    const calculAv =
+      calculLegal && profilAv
+        ? calculerDroits({
+            valeurRecue: taxable757B,
+            // Abattement personnel, diminué de ce qu'en ont utilisé les donations reçues personnellement.
+            abattement: Math.max(0, profilAv.abattement - Math.min(donationsPropres, profilAv.abattementCommun)),
+            donationsRappelees: 0,
+            tarif: profilAv.tarif,
+          })
+        : null;
+    const calcul = calculLegal ? fusionnerCalculs(calculLegal, calculLegs, calculAv) : null;
+    if (profilAv) {
+      alertes.push({
+        niveau: 'info',
+        code: 'representant_assurance_vie',
+        message: `${fiche.personne.nom} vient par représentation et reçoit aussi des primes d’assurance-vie taxables : la représentation ne jouant pas en assurance-vie, elles sont taxées à part, au tarif et sous l’abattement personnels (${profilAv.libelleTarif}), sans la fraction d’abattement du représenté.${profilLegs ? ' Le legs est liquidé séparément ; le BOFiP réunit legs et assurance-vie sous l’abattement personnel (§ 260) : à confirmer.' : ''}`,
+        articles: ['BOI-ENR-DMTG-10-10-20-20 § 250 à 280'],
+      });
+    }
     if (profilLegs) {
       alertes.push({
         niveau: 'info',
@@ -346,6 +382,10 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       });
     }
     const droits = calcul?.droits ?? 0;
+    const capitalAv = detailAv?.capital ?? 0;
+    const prelevement = detailAv?.prelevement990I ?? 0;
+    const totalDu = droits + prelevement;
+    const valeurTotale = valeurRecue + capitalAv;
 
     const partCivile = [
       !quote.pp.estNulle() || !quote.us.estNulle() || !quote.np.estNulle()
@@ -362,7 +402,7 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       personneId: id,
       nom: fiche.personne.nom,
       lien: fiche.libelleLien,
-      partCivile: partCivile || 'aucune part',
+      partCivile: partCivile || (detailAv ? 'aucune part successorale' : 'aucune part'),
       quote,
       valeurPleinePropriete: v.pp,
       valeurUsufruitNominale: v.us,
@@ -370,7 +410,9 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       valeurLegs,
       valeurRecue,
       categorieFiscale: profil.categorie,
-      libelleTarif: profilLegs ? `${profil.libelleTarif} ; legs : ${profilLegs.libelleTarif}` : profil.libelleTarif,
+      libelleTarif: [profil.libelleTarif, profilLegs ? `legs : ${profilLegs.libelleTarif}` : null, profilAv ? `assurance-vie : ${profilAv.libelleTarif}` : null]
+        .filter(Boolean)
+        .join(' ; '),
       exonere: profil.exonere,
       motifExoneration: profil.motifExoneration,
       abattementLegal: profil.abattement,
@@ -379,7 +421,10 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       abattementApplique: calcul?.abattementApplique ?? 0,
       baseTaxable: calcul?.baseTaxable ?? 0,
       droits,
-      netPercu: valeurRecue - droits,
+      assuranceVie: detailAv,
+      totalDu,
+      valeurTotale,
+      netPercu: valeurTotale - totalDu,
       tranches: calcul?.tranches ?? [],
     });
 
@@ -391,7 +436,12 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     if (valeurLegs) lignes.push({ libelle: 'Legs', montant: valeurLegs });
     if (vf.us && tauxUs) lignes.push({ libelle: `Usufruit : ${formatEuros(vf.us)} × ${pourcent(tauxUs)}`, montant: valeurUs });
     if (vf.np && tauxNp) lignes.push({ libelle: `Nue-propriété : ${formatEuros(vf.np)} × ${pourcent(tauxNp)}`, montant: valeurNp });
-    lignes.push({ libelle: 'Valeur reçue (assiette fiscale)', montant: valeurRecue });
+    const avDansAssiette = taxable757B > 0 && !doubleLiquidationAv;
+    if (avDansAssiette) lignes.push({ libelle: 'Assurance-vie : primes versées après 70 ans taxables (CGI art. 757 B)', montant: taxable757B });
+    lignes.push({
+      libelle: avDansAssiette ? 'Assiette des droits (succession et assurance-vie)' : 'Valeur reçue (assiette fiscale)',
+      montant: valeurRecue + (avDansAssiette ? taxable757B : 0),
+    });
     if (profil.exonere) {
       lignes.push({ texte: `${profil.motifExoneration} : aucun droit dû.` });
     } else if (calcul) {
@@ -409,6 +459,11 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       if (profilLegs && calculLegs) {
         lignes.push({ texte: `Double liquidation : part légale au tarif « ${profil.libelleTarif} », legs de ${formatEuros(valeurLegs)} au tarif « ${profilLegs.libelleTarif} » (droits sur le legs : ${formatEuros(calculLegs.droits)}).` });
       }
+      if (profilAv && calculAv) {
+        lignes.push({
+          texte: `Double liquidation : primes d’assurance-vie taxables de ${formatEuros(taxable757B)} au tarif « ${profilAv.libelleTarif} », sous l’abattement personnel de ${formatEuros(calculAv.abattementApplique)} (droits sur l’assurance-vie : ${formatEuros(calculAv.droits)}).`,
+        });
+      }
       lignes.push({ libelle: 'Abattement appliqué', montant: -calcul.abattementApplique });
       lignes.push({ libelle: 'Base taxable', montant: calcul.baseTaxable });
       for (const t of calcul.tranches) {
@@ -419,11 +474,39 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
       }
       lignes.push({ libelle: 'Droits dus (arrondis à l’euro)', montant: droits });
     }
-    lignes.push({ libelle: 'Net perçu', montant: valeurRecue - droits });
-    etapes.push({ id: `fiscalite-${id}`, titre: `Droits de succession — ${fiche.personne.nom}`, articles: profil.articles, lignes });
+    if (detailAv) {
+      lignes.push({ libelle: 'Capitaux d’assurance-vie reçus (hors succession)', montant: capitalAv });
+      if (prelevement) lignes.push({ libelle: 'Prélèvement de l’art. 990 I (voir « Assurance-vie »)', montant: -prelevement });
+      lignes.push({ libelle: 'Net perçu (succession et assurance-vie)', montant: valeurTotale - totalDu });
+    } else {
+      lignes.push({ libelle: 'Net perçu', montant: valeurRecue - droits });
+    }
+    // Bénéficiaire du seul prélèvement de l'art. 990 I : aucune étape de droits de succession.
+    if (heritierOuLegataire || taxable757B > 0) {
+      etapes.push({
+        id: `fiscalite-${id}`,
+        titre: `Droits de succession — ${fiche.personne.nom}`,
+        articles: avDansAssiette || profilAv ? [...profil.articles, 'CGI art. 757 B'] : profil.articles,
+        lignes,
+      });
+    }
+    if (detailAv) {
+      etapes.push(
+        etapeAssuranceVieBeneficiaire({
+          id,
+          nom: fiche.personne.nom,
+          detail: detailAv,
+          motifExoneration: profil.motifExoneration,
+          articlesExoneration: profil.articles,
+          liquidationSeparee: doubleLiquidationAv,
+          bareme,
+        }),
+      );
+    }
   }
 
-  const totalDroits = somme(heritiers.map((h) => h.droits));
+  const totalDroitsSuccession = somme(heritiers.map((h) => h.droits));
+  const totalPrelevements = somme(heritiers.map((h) => h.assuranceVie?.prelevement990I ?? 0));
   return {
     valide: true,
     alertes,
@@ -435,9 +518,29 @@ export function simuler(input: SimulationInput, bareme: Bareme = BAREME_2026): R
     optionConjointRetenue: dev.optionRetenue,
     tauxUsufruit: tauxUs,
     heritiers,
-    totalDroits,
+    totalDroits: totalDroitsSuccession + totalPrelevements,
+    totalDroitsSuccession,
+    totalPrelevements,
+    totalCapitauxAssuranceVie: av.totalCapitaux,
     totalNet: somme(heritiers.map((h) => h.netPercu)),
   };
+}
+
+/** Additionne les liquidations séparées d'un même bénéficiaire (part légale, legs, assurance-vie). */
+function fusionnerCalculs(principal: CalculDroits, ...autres: (CalculDroits | null)[]): CalculDroits {
+  return autres.reduce<CalculDroits>(
+    (acc, c) =>
+      c
+        ? {
+            ...acc,
+            abattementApplique: acc.abattementApplique + c.abattementApplique,
+            baseTaxable: acc.baseTaxable + c.baseTaxable,
+            droits: acc.droits + c.droits,
+            tranches: [...acc.tranches, ...c.tranches],
+          }
+        : acc,
+    principal,
+  );
 }
 
 /**
@@ -466,6 +569,9 @@ function resultatVide(alertes: Alerte[]): Resultat {
     tauxUsufruit: null,
     heritiers: [],
     totalDroits: 0,
+    totalDroitsSuccession: 0,
+    totalPrelevements: 0,
+    totalCapitauxAssuranceVie: 0,
     totalNet: 0,
   };
 }

@@ -64,8 +64,20 @@ export function EtapeResultats({
         ) : (
           <Indicateur libelle="Masse partagée entre héritiers" valeur={resultat.masseDevolue} />
         )}
-        <Indicateur libelle="Droits de succession" valeur={resultat.totalDroits} />
-        <Indicateur libelle="Net transmis" valeur={resultat.totalNet} note="Valeur fiscale après droits" />
+        {resultat.totalCapitauxAssuranceVie > 0 ? (
+          <Indicateur
+            libelle="Droits et prélèvements"
+            valeur={resultat.totalDroits}
+            note={`dont ${formatEuros(resultat.totalPrelevements)} de prélèvement sur l’assurance-vie`}
+          />
+        ) : (
+          <Indicateur libelle="Droits de succession" valeur={resultat.totalDroits} />
+        )}
+        <Indicateur
+          libelle="Net transmis"
+          valeur={resultat.totalNet}
+          note={resultat.totalCapitauxAssuranceVie > 0 ? `Succession et ${formatEuros(resultat.totalCapitauxAssuranceVie)} d’assurance-vie, après droits` : 'Valeur fiscale après droits'}
+        />
       </div>
 
       {resultat.alertes.some((a) => a.niveau !== 'erreur') && (

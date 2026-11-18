@@ -160,7 +160,7 @@ export function Avertissement() {
           </p>
           <h2>Situations non traitées</h2>
           <ul>
-            <li>Assurance-vie, parts de SCI, démembrements préexistants, successions internationales, adoption simple, pacte Dutreil.</li>
+            <li>Parts de SCI, démembrements préexistants, successions internationales, adoption simple, pacte Dutreil.</li>
             <li>Collatéraux ordinaires (oncles, tantes, cousins) en l’absence d’héritiers plus proches, et dévolution à l’État.</li>
             <li>Renonciation d’un héritier (la représentation n’est ouverte qu’en cas de prédécès), indignité successorale.</li>
             <li>Récompenses entre la communauté et les biens propres, clauses particulières du contrat de mariage (préciput, partage inégal).</li>
@@ -189,6 +189,13 @@ export function Avertissement() {
             <li>
               Neveu ou nièce venant par représentation et également légataire : la part légale et le legs sont taxés séparément, par analogie avec la doctrine
               administrative sur l’assurance-vie (interprétation à confirmer).
+            </li>
+            <li>
+              Assurance-vie : le défunt est supposé souscripteur et assuré ; les contrats sont supposés souscrits depuis le 20 novembre 1991 et alimentés depuis le
+              13 octobre 1998, sans contrat « vie-génération » (abattement de 20 %), clause bénéficiaire démembrée ni bénéficiaire de second rang. Le capital décès
+              saisi est la valeur de rachat au décès. Pour un contrat alimenté avant et après {BAREME_2026.assuranceVie.ageCharniere} ans, la part soumise au
+              prélèvement de l’art. 990 I est estimée au prorata des primes : l’assureur la calcule exactement. Le caractère manifestement exagéré des primes, qui
+              relève du juge, est seulement signalé.
             </li>
           </ul>
           <p>

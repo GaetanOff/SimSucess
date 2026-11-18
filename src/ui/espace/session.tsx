@@ -31,7 +31,7 @@ interface Session {
 const ContexteSession = createContext<Session | null>(null);
 
 /** Exemples chargés dans le compte de démonstration lors de sa première ouverture. */
-const EXEMPLES_DEMO = ['communaute-usufruit', 'communaute-quart', 'representation', 'donation'];
+const EXEMPLES_DEMO = ['communaute-usufruit', 'communaute-quart', 'representation', 'donation', 'assurance-vie'];
 
 export function FournisseurSession({ services, children }: { services: Services; children: ReactNode }) {
   const [utilisateur, setUtilisateur] = useState<Utilisateur | null>(null);

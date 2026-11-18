@@ -138,8 +138,36 @@ export interface Legs {
   montant: number;
 }
 
+/** Bénéficiaire désigné d'un contrat d'assurance-vie : une personne de l'annuaire et sa quote-part du capital. */
+export interface BeneficiaireContrat {
+  personneId: Id;
+  /** Quote-part du capital, en % (les quotes-parts d'un contrat totalisent 100 %). */
+  quotePartPourcent: number;
+}
+
+/**
+ * Contrat d'assurance-vie souscrit par le défunt sur sa propre tête, dénoué par son décès. Le capital est versé
+ * hors succession aux bénéficiaires désignés (C. assur. art. L132-12) et relève d'une fiscalité propre :
+ * prélèvement de CGI art. 990 I pour ce qui correspond aux primes versées avant 70 ans, droits de succession
+ * de CGI art. 757 B sur les primes versées après 70 ans.
+ *
+ * Hypothèses : contrat souscrit depuis le 20 novembre 1991, primes versées depuis le 13 octobre 1998, ni contrat
+ * « vie-génération » (abattement de 20 % de l'art. 990 I, I bis) ni clause bénéficiaire démembrée.
+ */
+export interface ContratAssuranceVie {
+  id: Id;
+  /** Nom du contrat ou de l'assureur, pour l'affichage. */
+  libelle: string;
+  /** Primes versées avant le 70e anniversaire de l'assuré, en euros. */
+  primesAvant70: number;
+  /** Primes versées après le 70e anniversaire de l'assuré, en euros. */
+  primesApres70: number;
+  /** Capital dû au décès (valeur de rachat au jour du décès), en euros. */
+  capitalDeces: number;
+  beneficiaires: BeneficiaireContrat[];
+}
+
 export type CasHorsPerimetre =
-  | 'assuranceVie'
   | 'sci'
   | 'demembrementPreexistant'
   | 'international'
@@ -154,6 +182,7 @@ export interface SimulationInput {
   patrimoine: Patrimoine;
   donations: Donation[];
   legs: Legs[];
+  contratsAssuranceVie: ContratAssuranceVie[];
   optionConjoint: OptionConjoint | null;
   horsPerimetre: Record<CasHorsPerimetre, boolean>;
 }
@@ -209,6 +238,28 @@ export type CategorieFiscale =
   | 'parent_jusqu_au_4e_degre'
   | 'au_dela_et_non_parent';
 
+/** Capitaux d'assurance-vie reçus par un bénéficiaire, tous contrats confondus, et leur fiscalité. */
+export interface DetailAssuranceVie {
+  /** Capital reçu (valeur de rachat au décès), tous contrats confondus. */
+  capital: Cents;
+  /** Part du capital correspondant aux primes versées avant 70 ans, soumise au prélèvement de CGI art. 990 I. */
+  capital990I: Cents;
+  abattement990I: Cents;
+  baseTaxable990I: Cents;
+  prelevement990I: Cents;
+  tranches990I: DetailTranche[];
+  /** Quote-part des primes versées après 70 ans (CGI art. 757 B), avant abattement. */
+  primesApres70: Cents;
+  /** Quote-part de l'abattement global de 30 500 € (CGI art. 757 B II), réparti entre bénéficiaires non exonérés. */
+  abattement757B: Cents;
+  /** Primes soumises aux droits de succession, selon le lien de parenté avec l'assuré. */
+  taxable757B: Cents;
+  /** Produits attachés aux primes versées après 70 ans : exonérés. */
+  produitsExoneres: Cents;
+  /** Bénéficiaire exonéré (CGI art. 796-0 bis, 796-0 ter), auquel renvoie CGI art. 990 I, I al. 4. */
+  exonere: boolean;
+}
+
 export interface LigneHeritier {
   personneId: Id;
   nom: string;
@@ -232,7 +283,15 @@ export interface LigneHeritier {
   abattementConsommeParDonations: Cents;
   abattementApplique: Cents;
   baseTaxable: Cents;
+  /** Droits de succession, y compris sur les primes d'assurance-vie de CGI art. 757 B. */
   droits: Cents;
+  /** Capitaux d'assurance-vie reçus hors succession, `null` si le bénéficiaire n'en reçoit pas. */
+  assuranceVie: DetailAssuranceVie | null;
+  /** Total dû : droits de succession et prélèvement de CGI art. 990 I. */
+  totalDu: Cents;
+  /** Valeur fiscale reçue de la succession et capitaux d'assurance-vie. */
+  valeurTotale: Cents;
+  /** Valeur totale après droits et prélèvement. */
   netPercu: Cents;
   tranches: DetailTranche[];
 }
@@ -282,6 +341,10 @@ export interface Resultat {
   optionConjointRetenue: OptionConjoint | null;
   tauxUsufruit: Fraction | null;
   heritiers: LigneHeritier[];
+  /** Total des droits de succession et des prélèvements d'assurance-vie. */
   totalDroits: Cents;
+  totalDroitsSuccession: Cents;
+  totalPrelevements: Cents;
+  totalCapitauxAssuranceVie: Cents;
   totalNet: Cents;
 }

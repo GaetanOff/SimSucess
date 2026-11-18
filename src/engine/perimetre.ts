@@ -1,11 +1,6 @@
 import type { Alerte, CasHorsPerimetre, SimulationInput } from './types';
 
 export const LIBELLES_HORS_PERIMETRE: Record<CasHorsPerimetre, { titre: string; message: string }> = {
-  assuranceVie: {
-    titre: 'Contrat(s) d’assurance-vie',
-    message:
-      'Assurance-vie : non gérée. Les capitaux sont hors succession (C. assur. art. L132-12) et relèvent d’une fiscalité propre (CGI art. 757 B et 990 I) ; ils ne sont pas pris en compte.',
-  },
   sci: {
     titre: 'Parts de SCI',
     message: 'SCI : non gérée. La valorisation des parts sociales (décote, comptes courants) n’est pas calculée ; saisir le cas échéant la valeur des parts en biens propres ou communs.',

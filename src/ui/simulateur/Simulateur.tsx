@@ -14,7 +14,7 @@ export type EtapeId = EtapeFormulaire | 'resultats';
 const ETAPES: { id: EtapeId; titre: string; description: string }[] = [
   { id: 'defunt', titre: 'Défunt', description: 'Situation, régime matrimonial et dispositions' },
   { id: 'famille', titre: 'Famille', description: 'Conjoint, descendants, parents, fratrie' },
-  { id: 'patrimoine', titre: 'Patrimoine', description: 'Biens, dettes et donations antérieures' },
+  { id: 'patrimoine', titre: 'Patrimoine', description: 'Biens, dettes, donations et assurance-vie' },
   { id: 'options', titre: 'Options', description: 'Option du conjoint et legs' },
   { id: 'resultats', titre: 'Résultats', description: 'Répartition, droits et détail du calcul' },
 ];

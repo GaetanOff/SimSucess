@@ -30,6 +30,24 @@ describe('Simulateur', () => {
     expect(screen.getByText('Détail du calcul, pas à pas')).toBeTruthy();
   });
 
+  it('affiche les capitaux d’assurance-vie et le prélèvement de l’art. 990 I par bénéficiaire', () => {
+    render(<SimulateurControle initiale={exemple('assurance-vie')} />);
+    expect(screen.getAllByText('Assurance-vie').length).toBeGreaterThan(0);
+    // 200 000 € chacun, issus de primes versées avant 70 ans : (200 000 − 152 500) × 20 % = 9 500 €.
+    expect(screen.getAllByText(/dont 9\s500\s€ de prélèvement/).length).toBeGreaterThan(0);
+    expect(screen.getByText('Assurance-vie : capitaux hors succession')).toBeTruthy();
+    expect(screen.getByText('Assurance-vie — Alice')).toBeTruthy();
+  });
+
+  it('ajoute un contrat d’assurance-vie depuis l’étape « Patrimoine »', async () => {
+    render(<SimulateurControle initiale={exemple('veuf-2-enfants')} etape="patrimoine" />);
+    await userEvent.click(screen.getByRole('button', { name: '+ Ajouter un contrat' }));
+    expect((screen.getByLabelText('Contrat') as HTMLInputElement).value).toBe('Contrat n° 1');
+    expect(screen.getByText(/le capital décès doit être strictement positif/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: '+ Ajouter un bénéficiaire (parts égales)' }));
+    expect(screen.getAllByLabelText('Quote-part').map((c) => (c as HTMLInputElement).value)).toEqual(['50', '50']);
+  });
+
   it('bloque le passage à l’étape suivante tant qu’une erreur subsiste', async () => {
     const s = exemple('veuf-2-enfants');
     s.dateDeces = 'pas-une-date';

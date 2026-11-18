@@ -1,9 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { BAREME_2026 } from '../../../engine';
+import { BAREME_2026, euros, formatEuros } from '../../../engine';
 import { useTitre } from '../../composants/useTitre';
 import { DESCRIPTIONS } from '../descriptions';
 import { EnTetePage, Section } from '../composants';
+
+const AV = BAREME_2026.assuranceVie;
+const [TRANCHE_1, TRANCHE_2] = AV.tarifPrelevement;
+const taux = (t: number) => `${t.toLocaleString('fr-FR')} %`;
 
 const QUESTIONS: { q: string; r: ReactNode }[] = [
   {
@@ -22,7 +26,7 @@ const QUESTIONS: { q: string; r: ReactNode }[] = [
   },
   {
     q: 'Quel barème est utilisé ?',
-    r: `Le barème ${BAREME_2026.millesime} des droits de succession, des abattements et de la valeur de l’usufruit. Ces valeurs ont été vérifiées au regard des textes et de la doctrine administrative en vigueur ; elles sont inchangées par les lois de finances pour 2025 et 2026. Pour un décès survenu une autre année, le simulateur affiche un avertissement.`,
+    r: `Le barème ${BAREME_2026.millesime} des droits de succession, des abattements, de la valeur de l’usufruit et de la fiscalité de l’assurance-vie. Ces valeurs ont été vérifiées au regard des textes et de la doctrine administrative en vigueur ; elles sont inchangées par les lois de finances pour 2025 et 2026. Pour un décès survenu une autre année, le simulateur affiche un avertissement.`,
   },
   {
     q: 'Le conjoint doit-il choisir l’usufruit ou le quart en pleine propriété ?',
@@ -49,7 +53,7 @@ const QUESTIONS: { q: string; r: ReactNode }[] = [
   },
   {
     q: 'L’assurance-vie est-elle incluse ?',
-    r: 'Non. Les capitaux d’assurance-vie sont hors succession et relèvent d’une fiscalité propre. Cochez la case correspondante dans le simulateur : le résultat le signalera.',
+    r: `Oui. Saisissez chaque contrat à l’étape « Patrimoine » : capital décès, primes versées avant et après ${AV.ageCharniere} ans, bénéficiaires et quotes-parts. Les capitaux sont hors succession : ils ne modifient ni le partage ni la réserve. Le simulateur calcule le prélèvement de l’art. 990 I (abattement de ${formatEuros(euros(AV.abattementParBeneficiaire))} par bénéficiaire, tous contrats confondus, puis ${taux(TRANCHE_1!.tauxPourcent)} jusqu’à ${formatEuros(euros(TRANCHE_1!.plafond!))} de part taxable et ${taux(TRANCHE_2!.tauxPourcent)} au-delà) et ajoute aux droits de succession les primes versées après ${AV.ageCharniere} ans au-delà de ${formatEuros(euros(AV.abattementPrimesApres70))} (art. 757 B). Le conjoint, le partenaire de PACS et, sous conditions, les frères et sœurs sont exonérés.`,
   },
   {
     q: 'Puis-je comparer plusieurs scénarios ?',
