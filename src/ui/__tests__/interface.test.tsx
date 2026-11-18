@@ -1,9 +1,9 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { SimulationInput } from '../../engine';
+import { formatEuros, type SimulationInput } from '../../engine';
 import { creerServiceAuthLocal } from '../../services/auth';
 import { creerDepotLocal } from '../../services/dossiers';
 import { stockageMemoire } from '../../services/stockage';
@@ -36,6 +36,52 @@ describe('Simulateur', () => {
     render(<SimulateurControle initiale={s} etape="defunt" />);
     expect(screen.getByText('Corrigez les erreurs pour continuer.')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Suivant →' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('Comparateur des options du conjoint', () => {
+  /** Valeurs calculées à la main dans src/engine/__tests__/secondDeces.test.ts (sans forfait funéraire). */
+  const montant = (euros: number) => formatEuros(euros * 100);
+
+  function ouvrir() {
+    const s = exemple('communaute-usufruit');
+    s.patrimoine.deduireForfaitFuneraire = false;
+    render(<SimulateurControle initiale={s} etape="options" />);
+    const tableau = () => screen.getByRole('table', { name: 'Comparaison des options sur les deux décès' });
+    const ligne = (libelle: string) => within(tableau()).getByRole('rowheader', { name: libelle }).closest('tr')!.textContent;
+    return { tableau, ligne };
+  }
+
+  it('chiffre le premier et le second décès de chaque option', () => {
+    const { tableau, ligne } = ouvrir();
+    expect(within(tableau()).getAllByRole('columnheader').map((c) => c.textContent)).toEqual([
+      'Poste',
+      'Totalité en usufruitoption retenueDroits cumulés les plus faibles',
+      '1/4 en pleine propriété',
+    ]);
+    expect(ligne('Patrimoine du conjoint')).toBe(`Patrimoine du conjoint${montant(300_000)}${montant(375_000)}`);
+    expect(ligne('Total des droits')).toBe(`Total des droits${montant(16_388)}${montant(33_120)}`);
+    expect(ligne('Net transmis aux enfants')).toBe(`Net transmis aux enfants${montant(583_612)}${montant(566_880)}`);
+  });
+
+  it('recalcule selon les hypothèses et les conserve d’une étape à l’autre', async () => {
+    const { ligne } = ouvrir();
+    const patrimoine = screen.getByLabelText('Patrimoine propre du conjoint');
+    await userEvent.clear(patrimoine);
+    await userEvent.type(patrimoine, '100000');
+    expect(ligne('Total des droits')).toBe(`Total des droits${montant(36_388)}${montant(53_120)}`);
+
+    await userEvent.click(screen.getByLabelText('Les biens reçus en pleine propriété au premier décès'));
+    expect(ligne('Total des droits')).toBe(`Total des droits${montant(36_388)}${montant(38_120)}`);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Voir les résultats →' }));
+    await userEvent.click(screen.getByRole('button', { name: '← Modifier la saisie' }));
+    expect(ligne('Total des droits')).toBe(`Total des droits${montant(36_388)}${montant(38_120)}`);
+  });
+
+  it('signale l’enfant non commun, qui n’hérite pas du conjoint', () => {
+    render(<SimulateurControle initiale={exemple('famille-recomposee')} etape="options" />);
+    expect(screen.getByText(/David n’est pas issu\(e\) du conjoint survivant/)).toBeTruthy();
   });
 });
 
