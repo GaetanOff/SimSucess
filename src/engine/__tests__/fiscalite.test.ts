@@ -187,8 +187,12 @@ describe('Abattements particuliers et exonérations', () => {
     expect(ligne(res, 'Cousin').droits).toBe(e(5_500));
   });
 
-  it('représentant dont la fraction d’abattement est inférieure à 1 594 € : 1 594 € (BOI-ENR-DMTG-10-50-20 § 220)', () => {
-    /* Frère vivant + sœur prédécédée laissant 10 enfants : 15 932 / 10 = 1 593,20 € < 1 594 €. */
+  it('représentant d’une sœur prédécédée dont la fraction d’abattement est inférieure à 1 594 € : 1 594 € (BOI-ENR-DMTG-20-30-20-10 § 40)', () => {
+    /*
+     * 400 000 € ; frère vivant + sœur prédécédée laissant 10 enfants : 200 000 € pour le frère, 20 000 € par neveu.
+     * Fraction de l'abattement de la sœur : 15 932 / 10 = 1 593,20 € < 1 594 € → abattement de 1 594 €.
+     * Base 20 000 − 1 594 = 18 406 € × 35 % = 6 442,10 → 6 442 €.
+     */
     const res = simuler(
       situation((s) => {
         s.famille.freresSoeurs = [
@@ -198,7 +202,78 @@ describe('Abattements particuliers et exonérations', () => {
         s.patrimoine.biensPropres = 400_000;
       }),
     );
-    expect(ligne(res, 'N0').abattementLegal).toBe(e(1_594));
+    const n0 = ligne(res, 'N0');
+    expect(n0.valeurRecue).toBe(e(20_000));
+    expect(n0.abattementLegal).toBe(e(1_594));
+    expect(n0.baseTaxable).toBe(e(18_406));
+    expect(n0.droits).toBe(e(6_442));
+    const etape = res.etapes.find((x) => x.id === 'fiscalite-N0')!;
+    expect(etape.articles).toEqual(expect.arrayContaining(['CGI art. 788 IV', 'BOI-ENR-DMTG-20-30-20-10 § 40']));
+    expect(etape.lignes.some((l) => l.libelle?.startsWith('Abattement minimum de l’art. 788 IV') && l.libelle.includes('1/10'))).toBe(true);
+  });
+
+  it('arrière-petits-enfants représentant un enfant prédécédé : minimum de 1 594 € en ligne directe (BOI-ENR-DMTG-10-50-80 § 270)', () => {
+    /*
+     * 512 000 € ; A vivant, B prédécédé laissant 8 enfants prédécédés, chacun avec 8 enfants (64 représentants).
+     * A : 256 000 € ; souche B : 256 000 / 8 / 8 = 4 000 € par arrière-petit-enfant.
+     * Fraction de l'abattement de B : 100 000 / 64 = 1 562,50 € < 1 594 € → abattement de 1 594 €.
+     * Base 4 000 − 1 594 = 2 406 € × 5 % = 120,30 → 120 €.
+     */
+    const res = simuler(
+      situation((s) => {
+        const arrierePetitsEnfants = (i: number) => Array.from({ length: 8 }, (_, j) => descendant(`APE${i}${j}`));
+        const petitsEnfants = Array.from({ length: 8 }, (_, i) => descendant(`PE${i}`, { vivant: false, descendants: arrierePetitsEnfants(i) }));
+        s.famille.enfants = [enfant('A'), enfant('B', { vivant: false, descendants: petitsEnfants })];
+        s.patrimoine.biensPropres = 512_000;
+      }),
+    );
+    expect(ligne(res, 'A').valeurRecue).toBe(e(256_000));
+    const ape = ligne(res, 'APE00');
+    expect(ape.valeurRecue).toBe(e(4_000));
+    expect(ape.categorieFiscale).toBe('ligne_directe');
+    expect(ape.abattementLegal).toBe(e(1_594));
+    expect(ape.baseTaxable).toBe(e(2_406));
+    expect(ape.droits).toBe(e(120));
+    expect(res.etapes.find((x) => x.id === 'fiscalite-APE00')?.articles).toEqual(
+      expect.arrayContaining(['CGI art. 779 I', 'CGI art. 788 IV', 'BOI-ENR-DMTG-10-50-80 § 270']),
+    );
+  });
+
+  it('représentant handicapé : fraction de l’abattement du représenté + 159 325 €, sans le minimum de 1 594 € (BOI-ENR-DMTG-10-50-20 § 190)', () => {
+    /*
+     * Même famille que ci-dessus, N0 handicapé : 1 593,20 + 159 325 = 160 918,20 € ; ses 20 000 € ne sont pas taxés.
+     * N1, non handicapé, garde l'abattement de 1 594 €.
+     */
+    const res = simuler(
+      situation((s) => {
+        const neveux = Array.from({ length: 10 }, (_, i) => ({ ...descendant(`N${i}`), handicap: i === 0 }));
+        s.famille.freresSoeurs = [frereSoeur('Frere'), frereSoeur('Soeur', { vivant: false, descendants: neveux })];
+        s.patrimoine.biensPropres = 400_000;
+      }),
+    );
+    const n0 = ligne(res, 'N0');
+    expect(n0.abattementLegal).toBe(e(160_918.2));
+    expect(n0.droits).toBe(0);
+    const etape = res.etapes.find((x) => x.id === 'fiscalite-N0')!;
+    expect(etape.articles).toContain('CGI art. 779 II');
+    expect(etape.articles).not.toContain('CGI art. 788 IV');
+    expect(etape.lignes.some((l) => l.libelle === 'Abattement du frère / de la sœur représenté(e), divisé (1/10) + abattement handicap')).toBe(true);
+    expect(ligne(res, 'N1').abattementLegal).toBe(e(1_594));
+  });
+
+  it('représentant dont la fraction d’abattement dépasse 1 594 € : la fraction seule', () => {
+    /* 9 neveux : 15 932 / 9 = 1 770,22 € (arrondi au centime) ; aucune mention de l’art. 788 IV. */
+    const res = simuler(
+      situation((s) => {
+        s.famille.freresSoeurs = [
+          frereSoeur('Frere'),
+          frereSoeur('Soeur', { vivant: false, descendants: Array.from({ length: 9 }, (_, i) => descendant(`N${i}`)) }),
+        ];
+        s.patrimoine.biensPropres = 400_000;
+      }),
+    );
+    expect(ligne(res, 'N0').abattementLegal).toBe(e(1_770.22));
+    expect(res.etapes.find((x) => x.id === 'fiscalite-N0')?.articles).not.toContain('CGI art. 788 IV');
   });
 
   it('la base taxable est arrondie à l’euro le plus proche (CGI art. 1649 undecies)', () => {
