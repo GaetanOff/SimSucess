@@ -153,11 +153,11 @@ export function ComparateurSecondDeces({
                 ))}
               </tr>
             </thead>
-            <tbody className="chiffre">
-              <Section colonnes={comparaisons.length}>Premier décès</Section>
+            <Section titre="Premier décès" colonnes={comparaisons.length}>
               <Ligne libelle="Valeur reçue par le conjoint" valeurs={comparaisons.map((c) => c.valeurConjoint)} />
               <Ligne libelle="Droits de succession" valeurs={comparaisons.map((c) => c.droitsPremier)} />
-              <Section colonnes={comparaisons.length}>Second décès</Section>
+            </Section>
+            <Section titre="Second décès" colonnes={comparaisons.length}>
               <Ligne libelle="Patrimoine du conjoint" valeurs={comparaisons.map((c) => (c.second.calculable ? c.second.patrimoine.total : null))} />
               <Ligne
                 libelle="dont biens reçus au premier décès"
@@ -165,10 +165,11 @@ export function ComparateurSecondDeces({
                 valeurs={comparaisons.map((c) => (c.second.calculable ? c.second.patrimoine.biensRecus : null))}
               />
               <Ligne libelle="Droits de succession" valeurs={comparaisons.map((c) => (c.second.calculable ? c.droitsSecond : null))} />
-              <Section colonnes={comparaisons.length}>Deux décès cumulés</Section>
+            </Section>
+            <Section titre="Deux décès cumulés" colonnes={comparaisons.length}>
               <Ligne libelle="Total des droits" fort valeurs={comparaisons.map((c) => (c.second.calculable ? c.droitsCumules : null))} />
               <Ligne libelle="Net transmis aux enfants" fort valeurs={comparaisons.map((c) => (c.second.calculable ? c.netEnfants : null))} />
-            </tbody>
+            </Section>
           </table>
         </div>
 
@@ -185,14 +186,18 @@ export function ComparateurSecondDeces({
   );
 }
 
-function Section({ colonnes, children }: { colonnes: number; children: ReactNode }) {
+/** Groupe de lignes du tableau, introduit par un intertitre (fixe lors du défilement horizontal). */
+function Section({ titre, colonnes, children }: { titre: string; colonnes: number; children: ReactNode }) {
   return (
-    <tr>
-      <th scope="colgroup" className="sticky left-0 bg-carte pt-4 pb-1 text-left text-xs font-semibold tracking-wide text-encre-3 uppercase">
-        {children}
-      </th>
-      <td colSpan={colonnes} aria-hidden />
-    </tr>
+    <tbody className="chiffre">
+      <tr>
+        <th scope="rowgroup" className="sticky left-0 bg-carte pt-4 pb-1 text-left text-xs font-semibold tracking-wide text-encre-3 uppercase">
+          {titre}
+        </th>
+        <td colSpan={colonnes} />
+      </tr>
+      {children}
+    </tbody>
   );
 }
 
