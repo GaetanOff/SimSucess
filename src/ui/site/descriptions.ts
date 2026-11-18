@@ -3,7 +3,7 @@ import { MARQUE } from '../marque';
 /** Descriptions (balise meta) des pages publiques. */
 export const DESCRIPTIONS = {
   fonctionnalites:
-    'Ce que calcule le simulateur : liquidation du régime matrimonial, dévolution légale, options du conjoint, réserve, rapport des donations et droits de succession.',
+    'Ce que calcule le simulateur : liquidation du régime matrimonial, dévolution légale, options du conjoint, réserve, rapport des donations, droits de succession et assurance-vie.',
   guide: 'Fiches pratiques sur les successions en droit français : ordres d’héritiers, conjoint survivant, réserve, représentation, droits de succession.',
   faq: 'Réponses aux questions fréquentes sur le simulateur de succession : fiabilité, barèmes 2026, données personnelles, limites du calcul.',
   contact: 'Contacter l’équipe du simulateur de succession.',
