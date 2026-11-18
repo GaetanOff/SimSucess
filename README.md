@@ -41,13 +41,15 @@ src/services/                accès aux données, derrière des interfaces (sans
   auth.ts                    ServiceAuth + implémentation locale (PBKDF2, localStorage)
   dossiers.ts                DepotDossiers + implémentation locale
   format.ts                  export / import de dossiers, lecture défensive d'une situation
+                             et des hypothèses du second décès
   stockage.ts                localStorage protégé, repli mémoire
 src/ui/
   marque.ts                  nom, coordonnées, mentions légales (valeurs [à compléter])
   site/                      vitrine : pages, guide (barèmes lus depuis le moteur)
   espace/                    session, accès, tableau de bord, dossier, comparaison, profil
   simulateur/                formulaire en 5 étapes et résultats (composant contrôlé) ;
-                             comparateur des options du conjoint à l'étape « Options »
+                             comparateur des options du conjoint à l'étape « Options »,
+                             repris dans les résultats (resultats/ComparaisonOptions.tsx)
   composants/                éléments d'interface partagés
 src/engine/                  moteur pur, sans React
   config/bareme-2026.ts      tous les barèmes, abattements, taux et quotités (vérifiés le 17/11/2026)
@@ -118,7 +120,8 @@ sont arrondis à l’euro à la fin.
 - Héritiers du conjoint : ses descendants issus des deux époux. Un enfant non commun n’hérite pas de lui (signalé) ; sans enfant commun, le second décès n’est pas chiffré. Ni testament, ni remariage, ni assurance-vie au second décès.
 - Donations du conjoint : en avancement de part, sans part exonérée.
 - Quasi-usufruit sur des sommes d’argent : la créance de restitution des enfants au second décès n’est pas prise en compte.
-- Hypothèses conservées d’une étape à l’autre, mais ni enregistrées dans le dossier ni reprises dans l’impression des résultats.
+- Hypothèses enregistrées avec le dossier, à côté de la situation, et dans le fichier d’export ; un dossier ou un fichier d’une version antérieure reçoit les hypothèses par défaut. Le tableau comparatif et le rappel des hypothèses sont repris dans les résultats et leur impression.
+- La page « Comparer deux scénarios » ne porte que sur le premier décès.
 
 **Hors périmètre V1** (message « non géré », calcul effectué sans en tenir compte) : assurance-vie, SCI, démembrements préexistants, successions internationales, adoption simple (traitée comme une filiation par le sang), pactes Dutreil.
 

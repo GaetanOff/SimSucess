@@ -193,8 +193,8 @@ export const ARTICLES: Article[] = [
         <Encadre titre="Dans le simulateur">
           <p>
             L’étape « Options » compare chaque option ouverte au premier et au second décès : droits cumulés et net transmis aux enfants, selon le patrimoine
-            propre du conjoint, le délai entre les deux décès et ses éventuelles donations. Le coût fiscal n’est qu’un critère : les besoins du conjoint
-            (revenus, logement) comptent tout autant.
+            propre du conjoint, le délai entre les deux décès et ses éventuelles donations. Ces hypothèses sont enregistrées avec le dossier, et le tableau
+            est repris dans les résultats imprimés. Le coût fiscal n’est qu’un critère : les besoins du conjoint (revenus, logement) comptent tout autant.
           </p>
         </Encadre>
         <h2>Sans enfant</h2>
