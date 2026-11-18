@@ -39,6 +39,17 @@ describe('Simulateur', () => {
   });
 });
 
+describe('Renonciation', () => {
+  it('marque un enfant renonçant et propose d’ajouter ses représentants', async () => {
+    render(<SimulateurControle initiale={exemple('veuf-2-enfants')} etape="famille" />);
+    const statuts = screen.getAllByRole('radio', { name: 'Renonçant(e)' });
+    await userEvent.click(statuts[1]!);
+    expect(statuts[1]!.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText(/Sans représentant, sa part accroît à ses cohéritiers/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Ajouter un représentant/ })).toBeTruthy();
+  });
+});
+
 describe('Champ montant', () => {
   it('transmet la valeur saisie et la reformate hors saisie', async () => {
     function Champ() {

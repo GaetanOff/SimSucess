@@ -185,6 +185,26 @@ describe('Export et import de dossiers', () => {
     expect(s.optionConjoint).toBe('usufruit_total');
   });
 
+  it('lit la renonciation, avec des valeurs par défaut sûres', () => {
+    const s = normaliserSituation({
+      defunt: {},
+      patrimoine: {},
+      famille: {
+        enfants: [
+          { nom: 'Alice', renonce: true, descendants: [{ nom: 'Emma', renonce: 'oui' }] },
+          { nom: 'Bruno', vivant: false, renonce: true },
+        ],
+      },
+    });
+    expect(s.famille.enfants[0]).toMatchObject({ vivant: true, renonce: true });
+    expect(s.famille.enfants[0]?.descendants[0]).toMatchObject({ nom: 'Emma', renonce: false });
+    // Un prédécédé ne peut pas renoncer.
+    expect(s.famille.enfants[1]).toMatchObject({ vivant: false, renonce: false });
+    // Dossier d'une version antérieure : pas de renonciation.
+    const ancien = normaliserSituation({ defunt: {}, patrimoine: {}, famille: { enfants: [{ nom: 'Alice' }] } });
+    expect(ancien.famille.enfants[0]?.renonce).toBe(false);
+  });
+
   it('produit un nom de fichier sûr', () => {
     expect(nomFichierExport('Succession Dupont — été 2026')).toBe('succession-dupont-ete-2026.simsuccess.json');
     expect(nomFichierExport('   ')).toBe('dossier.simsuccess.json');

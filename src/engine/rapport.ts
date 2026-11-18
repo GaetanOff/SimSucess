@@ -40,7 +40,7 @@ export function repartirAvecRapport(
 
 /** Les héritiers d'une souche dont la donation excède les droits ne reçoivent rien de la succession. */
 function marquerSansDroit(s: Souche, valeurs: Map<Id, DroitApresRapport>): void {
-  if (s.vivant) {
+  if (s.deSonChef) {
     if (!valeurs.has(s.personne.id)) valeurs.set(s.personne.id, { valeur: 0, indemnite: 0 });
   } else {
     s.sousSouches.forEach((x) => marquerSansDroit(x, valeurs));
@@ -49,7 +49,7 @@ function marquerSansDroit(s: Souche, valeurs: Map<Id, DroitApresRapport>): void 
 
 function rapportDeLaSouche(s: Souche, rapports: ReadonlyMap<Id, Cents>): Cents {
   const propre = rapports.get(s.personne.id) ?? 0;
-  return s.vivant ? propre : propre + somme(s.sousSouches.map((x) => rapportDeLaSouche(x, rapports)));
+  return s.deSonChef ? propre : propre + somme(s.sousSouches.map((x) => rapportDeLaSouche(x, rapports)));
 }
 
 /**
@@ -100,7 +100,7 @@ function repartirNiveau(
     const indemniteLocale = indemnitesDues ? mulDiv(droit, indemnitesDues, pot + indemnitesDues) : 0;
     const surPot = droit - indemniteLocale;
     const indemnite = indemniteLocale + (pot ? mulDiv(surPot, indemniteHeritee, pot) : 0);
-    if (s.vivant) {
+    if (s.deSonChef) {
       const prec = valeurs.get(s.personne.id) ?? { valeur: 0, indemnite: 0 };
       valeurs.set(s.personne.id, { valeur: prec.valeur + droit, indemnite: prec.indemnite + indemnite });
     } else {

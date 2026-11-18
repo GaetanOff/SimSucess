@@ -29,7 +29,13 @@ export interface PersonneBase {
 /** Descendant (enfant, petit-enfant…) ou descendant d'un frère/sœur (neveu, petit-neveu…). */
 export interface Descendant extends PersonneBase {
   vivant: boolean;
-  /** Descendants propres — pris en compte uniquement si la personne est prédécédée (représentation). */
+  /**
+   * Personne vivante ayant renoncé à la succession (C. civ. art. 804 et 805) : elle est censée n'avoir jamais été
+   * héritière. Ses descendants la représentent (art. 754 al. 1) ; à défaut, sa part accroît à ses cohéritiers.
+   * Sans effet si la personne est prédécédée.
+   */
+  renonce: boolean;
+  /** Descendants propres — pris en compte uniquement si la personne est prédécédée ou renonçante (représentation). */
   descendants: Descendant[];
 }
 

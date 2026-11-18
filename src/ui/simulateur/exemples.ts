@@ -4,16 +4,18 @@ const enfant = (id: string, nom: string, o: Partial<Enfant> = {}): Enfant => ({
   id,
   nom,
   vivant: true,
+  renonce: false,
   commun: true,
   handicap: false,
   descendants: [],
   ...o,
 });
-const desc = (id: string, nom: string, o: Partial<Descendant> = {}): Descendant => ({ id, nom, vivant: true, handicap: false, descendants: [], ...o });
+const desc = (id: string, nom: string, o: Partial<Descendant> = {}): Descendant => ({ id, nom, vivant: true, renonce: false, handicap: false, descendants: [], ...o });
 const frere = (id: string, nom: string, o: Partial<FrereSoeur> = {}): FrereSoeur => ({
   id,
   nom,
   vivant: true,
+  renonce: false,
   handicap: false,
   lignee: 'germain',
   exonerationCohabitation: false,
@@ -78,6 +80,18 @@ export const EXEMPLES: { id: string; titre: string; creer: () => SimulationInput
         s.famille.enfants = [
           enfant('ex-a', 'Alice'),
           enfant('ex-b', 'Bruno', { vivant: false, descendants: [desc('ex-pe1', 'Emma'), desc('ex-pe2', 'Félix')] }),
+        ];
+        s.patrimoine.biensPropres = 600_000;
+      }),
+  },
+  {
+    id: 'renonciation',
+    titre: 'Enfant renonçant représenté par 2 petits-enfants',
+    creer: () =>
+      base((s) => {
+        s.famille.enfants = [
+          enfant('ex-a', 'Alice'),
+          enfant('ex-b', 'Bruno', { renonce: true, descendants: [desc('ex-pe1', 'Emma'), desc('ex-pe2', 'Félix')] }),
         ];
         s.patrimoine.biensPropres = 600_000;
       }),

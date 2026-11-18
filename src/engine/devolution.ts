@@ -1,8 +1,8 @@
 import type { Bareme } from './config/bareme-2026';
 import { Fraction } from './fraction';
 import { fractionsReserve } from './reserve';
-import { construireSouches, partagerParSouche, type PartSouche, type Souche } from './souches';
-import type { Alerte, Enfant, Famille, Id, LigneEtape, OptionConjoint, Quote } from './types';
+import { construireSouches, estRenoncant, partagerParSouche, type PartSouche, type Souche } from './souches';
+import type { Alerte, Descendant, Enfant, Famille, Id, LigneEtape, OptionConjoint, Quote } from './types';
 
 export const LIBELLES_OPTIONS: Record<OptionConjoint, string> = {
   usufruit_total: 'Totalité en usufruit',
@@ -94,15 +94,26 @@ export function devoluer(params: {
     // ── 1er ordre : descendants ──
     ordre = 'descendants';
     articles.push('C. civ. art. 735', 'C. civ. art. 744', 'C. civ. art. 751', 'C. civ. art. 753');
-    const representes = souchesDesc.filter((s) => !s.vivant).length;
+    const representes = souchesDesc.filter((s) => !s.deSonChef).length;
     lignes.push({
       texte: `Présence de descendants (1er ordre) : ${souchesDesc.length} souche(s)${representes ? `, dont ${representes} par représentation` : ''}.`,
     });
+    signalerRenonciations(famille.enfants, 'enfant', lignes, articles, alertes);
 
     let pp = Fraction.UN;
     let np = Z;
     if (conjointHeritier) {
       const tousCommuns = souchesDesc.every((s) => (s.personne as Enfant).commun);
+      if (tousCommuns && famille.enfants.some((e) => !e.commun && estRenoncant(e))) {
+        alertes.push({
+          niveau: 'info',
+          code: 'renoncant_non_commun',
+          message:
+            'Un enfant qui n’est pas issu des deux époux a renoncé sans être représenté : censé n’avoir jamais été héritier (C. civ. art. 805), il n’est pas retenu pour fermer au conjoint l’option pour l’usufruit (art. 757). Le texte ne tranche pas ce point : à confirmer.',
+          articles: ['C. civ. art. 757', 'C. civ. art. 805'],
+          etape: 'famille',
+        });
+      }
       if (donationDernierVivant) {
         optionsConjoint = ['usufruit_total', 'quart_pp_trois_quarts_us', 'quotite_disponible_pp'];
         articles.push('C. civ. art. 1094-1');
@@ -155,6 +166,10 @@ export function devoluer(params: {
   } else {
     const parents = [famille.pere, famille.mere].filter((p) => p.vivant);
     const souchesFratrie = construireSouches(famille.freresSoeurs);
+    // Enfants tous renonçants sans représentant : la succession est dévolue au degré subséquent (art. 805 al. 2).
+    signalerRenonciations(famille.enfants, 'enfant', lignes, articles, alertes);
+    // Le conjoint marié exclut la fratrie (art. 757-2) : la renonciation d'un frère ou d'une sœur est alors sans effet.
+    if (!conjointHeritier) signalerRenonciations(famille.freresSoeurs, 'frère ou sœur', lignes, articles, alertes);
 
     if (conjointHeritier) {
       if (donationDernierVivant) {
@@ -215,7 +230,7 @@ export function devoluer(params: {
       representation = partagerParSouche(souchesFratrie, partFratrie);
       nombreSouchesFratrie = souchesFratrie.length;
       for (const [id, part] of representation) quotes.set(id, quotePP(part.fraction));
-      if (souchesFratrie.some((s) => !s.vivant)) articles.push('C. civ. art. 752-2', 'C. civ. art. 753');
+      if (souchesFratrie.some((s) => !s.deSonChef)) articles.push('C. civ. art. 752-2', 'C. civ. art. 753');
       lignes.push({
         texte:
           (parents.length
@@ -274,7 +289,58 @@ export function devoluer(params: {
     }
   }
 
-  return { ordre, quotes, representation, nombreSouchesFratrie, groupeDescendants, optionsConjoint, optionRetenue, lignes, articles, alertes };
+  return {
+    ordre,
+    quotes,
+    representation,
+    nombreSouchesFratrie,
+    groupeDescendants,
+    optionsConjoint,
+    optionRetenue,
+    lignes,
+    articles,
+    alertes,
+  };
+}
+
+/**
+ * Explique l'effet des renonciations (C. civ. art. 805) : la part du renonçant échoit à ses représentants
+ * (art. 754 al. 1) ; à défaut, elle accroît à ses cohéritiers ; s'il est seul, elle est dévolue au degré subséquent.
+ */
+function signalerRenonciations(
+  personnes: readonly Descendant[],
+  qualite: string,
+  lignes: LigneEtape[],
+  articles: string[],
+  alertes: Alerte[],
+): void {
+  const renoncants: { p: Descendant; represente: boolean }[] = [];
+  const parcourir = (liste: readonly Descendant[]) => {
+    for (const p of liste) {
+      if (estRenoncant(p)) renoncants.push({ p, represente: construireSouches(p.descendants).length > 0 });
+      // Les descendants d'une personne prédécédée ou renonçante peuvent eux-mêmes renoncer.
+      if (!p.vivant || p.renonce) parcourir(p.descendants);
+    }
+  };
+  parcourir(personnes);
+  if (renoncants.length === 0) return;
+  const code = `renonciation_${qualite === 'enfant' ? 'descendants' : 'fratrie'}`;
+  if (!articles.includes('C. civ. art. 805')) articles.push('C. civ. art. 805');
+  if (renoncants.some((r) => r.represente) && !articles.includes('C. civ. art. 754')) articles.push('C. civ. art. 754');
+  for (const { p, represente } of renoncants) {
+    lignes.push({
+      texte: represente
+        ? `${p.nom} renonce à la succession : ses descendants le représentent et se partagent sa part par souche (art. 754 al. 1 et 753).`
+        : `${p.nom} renonce à la succession sans représentant : censé n’avoir jamais été héritier, sa part accroît à ses cohéritiers ou, à défaut, passe au degré subséquent (art. 805).`,
+    });
+  }
+  alertes.push({
+    niveau: 'info',
+    code,
+    message: `Renonciation d’un ${qualite} : le renonçant est censé n’avoir jamais été héritier (C. civ. art. 805). Il ne supporte pas les dettes, mais reste tenu, à proportion de ses moyens, des frais funéraires d’un ascendant ou d’un descendant (art. 806). Il peut retenir les donations reçues et réclamer les legs consentis jusqu’à concurrence de la quotité disponible (art. 845). La renonciation ne se présume pas : elle est adressée ou déposée au tribunal du lieu d’ouverture de la succession, ou faite devant notaire (art. 804).`,
+    articles: ['C. civ. art. 804', 'C. civ. art. 805', 'C. civ. art. 806', 'C. civ. art. 845'],
+    etape: 'famille',
+  });
 }
 
 /**

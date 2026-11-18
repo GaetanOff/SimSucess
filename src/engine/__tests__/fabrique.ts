@@ -17,31 +17,33 @@ export function situation(modifier: (s: SimulationInput) => void = () => {}): Si
 
 export function enfant(
   nom: string,
-  opts: { commun?: boolean; vivant?: boolean; descendants?: Descendant[]; handicap?: boolean } = {},
+  opts: { commun?: boolean; vivant?: boolean; renonce?: boolean; descendants?: Descendant[]; handicap?: boolean } = {},
 ): Enfant {
   return {
     id: nom,
     nom,
     commun: opts.commun ?? true,
     vivant: opts.vivant ?? true,
+    renonce: opts.renonce ?? false,
     handicap: opts.handicap ?? false,
     descendants: opts.descendants ?? [],
   };
 }
 
-export function descendant(nom: string, opts: { vivant?: boolean; descendants?: Descendant[] } = {}): Descendant {
-  return { id: nom, nom, vivant: opts.vivant ?? true, handicap: false, descendants: opts.descendants ?? [] };
+export function descendant(nom: string, opts: { vivant?: boolean; renonce?: boolean; descendants?: Descendant[] } = {}): Descendant {
+  return { id: nom, nom, vivant: opts.vivant ?? true, renonce: opts.renonce ?? false, handicap: false, descendants: opts.descendants ?? [] };
 }
 
 export function frereSoeur(
   nom: string,
-  opts: { lignee?: Lignee; vivant?: boolean; descendants?: Descendant[]; exoneration?: boolean } = {},
+  opts: { lignee?: Lignee; vivant?: boolean; renonce?: boolean; descendants?: Descendant[]; exoneration?: boolean } = {},
 ): FrereSoeur {
   return {
     id: nom,
     nom,
     lignee: opts.lignee ?? 'germain',
     vivant: opts.vivant ?? true,
+    renonce: opts.renonce ?? false,
     handicap: false,
     exonerationCohabitation: opts.exoneration ?? false,
     descendants: opts.descendants ?? [],

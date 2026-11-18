@@ -35,10 +35,13 @@ const liste = <T>(v: unknown, f: (o: Obj) => T): T[] => (Array.isArray(v) ? v.fi
 const id = (v: unknown) => (typeof v === 'string' && v.length > 0 ? v : nouvelId());
 
 function descendant(o: Obj): Descendant {
+  const vivant = booleen(o.vivant, true);
   return {
     id: id(o.id),
     nom: chaine(o.nom, ''),
-    vivant: booleen(o.vivant, true),
+    vivant,
+    // La renonciation suppose une personne vivante à l'ouverture de la succession.
+    renonce: vivant && booleen(o.renonce, false),
     handicap: booleen(o.handicap, false),
     descendants: liste(o.descendants, descendant),
   };

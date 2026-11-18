@@ -1,5 +1,14 @@
 import type { ReactNode } from 'react';
-import { nouvelId, type Branche, type Descendant, type Enfant, type FrereSoeur, type Lignee, type LienTiers, type SimulationInput } from '../../../engine';
+import {
+  nouvelId,
+  type Branche,
+  type Descendant,
+  type Enfant,
+  type FrereSoeur,
+  type Lignee,
+  type LienTiers,
+  type SimulationInput,
+} from '../../../engine';
 import type { Maj } from '../etat';
 import { Bouton, Carte, Case, ChampAge, ChampTexte, Choix, Grille, Segmente, Vide } from '../../composants/ui';
 
@@ -11,13 +20,17 @@ function libelleNiveau(lignage: Lignage, niveau: number): string {
 }
 
 function nouveauDescendant(nom: string): Descendant {
-  return { id: nouvelId(), nom, vivant: true, handicap: false, descendants: [] };
+  return { id: nouvelId(), nom, vivant: true, renonce: false, handicap: false, descendants: [] };
 }
+
+type Statut = 'vivant' | 'predecede' | 'renoncant';
+
+const statutDe = (p: Descendant): Statut => (!p.vivant ? 'predecede' : p.renonce ? 'renoncant' : 'vivant');
 
 /**
  * Éditeur récursif d'une personne et de ses descendants.
- * Les descendants d'une personne prédécédée viennent par représentation ; ceux d'une personne vivante
- * ne peuvent être que légataires ou donataires.
+ * Les descendants d'une personne prédécédée ou renonçante viennent par représentation (C. civ. art. 754) ; ceux
+ * d'une personne vivante qui accepte ne peuvent être que légataires ou donataires.
  */
 function EditeurDescendant<T extends Descendant>({
   personne,
@@ -35,6 +48,8 @@ function EditeurDescendant<T extends Descendant>({
   complement?: ReactNode;
 }) {
   const libelleEnfant = libelleNiveau(lignage, niveau + 1);
+  const statut = statutDe(personne);
+  const represente = statut !== 'vivant';
   const ajouterEnfant = () =>
     onChange({ ...personne, descendants: [...personne.descendants, nouveauDescendant(`${libelleEnfant} ${personne.descendants.length + 1}`)] });
 
@@ -42,13 +57,14 @@ function EditeurDescendant<T extends Descendant>({
     <div className={`rounded-md border border-trait ${niveau === 1 ? 'bg-white' : 'bg-papier/60'} p-3`}>
       <div className="flex flex-wrap items-end gap-3">
         <ChampTexte label={libelleNiveau(lignage, niveau)} valeur={personne.nom} onChange={(nom) => onChange({ ...personne, nom })} className="min-w-44 flex-1" />
-        <Segmente
-          valeur={personne.vivant ? 'vivant' : 'predecede'}
+        <Segmente<Statut>
+          valeur={statut}
           options={[
             { valeur: 'vivant', libelle: 'Vivant(e)' },
             { valeur: 'predecede', libelle: 'Prédécédé(e)' },
+            { valeur: 'renoncant', libelle: 'Renonçant(e)' },
           ]}
-          onChange={(v) => onChange({ ...personne, vivant: v === 'vivant' })}
+          onChange={(v) => onChange({ ...personne, vivant: v !== 'predecede', renonce: v === 'renoncant' })}
         />
         {complement}
         <Bouton variante="danger" onClick={onSupprimer} title="Retirer cette personne">
@@ -57,15 +73,22 @@ function EditeurDescendant<T extends Descendant>({
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
         {personne.vivant && <Case label="Personne handicapée (CGI art. 779 II)" coche={personne.handicap} onChange={(handicap) => onChange({ ...personne, handicap })} />}
-        {!personne.vivant && personne.descendants.length === 0 && (
+        {statut === 'predecede' && personne.descendants.length === 0 && (
           <span className="text-xs text-avert">Sans descendant, cette personne n’est pas prise en compte (pas de représentation).</span>
+        )}
+        {statut === 'renoncant' && (
+          <span className="text-xs text-encre-3">
+            {personne.descendants.length === 0
+              ? 'Sans représentant, sa part accroît à ses cohéritiers ou passe au degré subséquent (C. civ. art. 805).'
+              : 'Ses descendants le représentent (C. civ. art. 754).'}
+          </span>
         )}
       </div>
 
       {personne.descendants.length > 0 && (
         <div className="mt-3 flex flex-col gap-2 border-l-2 border-trait-fort pl-3">
           <p className="text-xs font-medium uppercase tracking-wide text-encre-3">
-            {personne.vivant ? `Descendants de ${personne.nom} (légataires ou donataires uniquement)` : `Représentants de ${personne.nom}`}
+            {represente ? `Représentants de ${personne.nom}` : `Descendants de ${personne.nom} (légataires ou donataires uniquement)`}
           </p>
           {personne.descendants.map((d, i) => (
             <EditeurDescendant
@@ -81,7 +104,7 @@ function EditeurDescendant<T extends Descendant>({
       )}
       <div className="mt-2">
         <Bouton variante="discret" onClick={ajouterEnfant}>
-          + {personne.vivant ? `Ajouter un enfant de ${personne.nom || 'cette personne'}` : `Ajouter un représentant (${libelleEnfant.toLowerCase()})`}
+          + {represente ? `Ajouter un représentant (${libelleEnfant.toLowerCase()})` : `Ajouter un enfant de ${personne.nom || 'cette personne'}`}
         </Bouton>
       </div>
     </div>
@@ -136,7 +159,7 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
 
       <Carte
         titre="Enfants"
-        sousTitre="Indiquez les enfants prédécédés s’ils ont laissé des descendants : ceux-ci viennent par représentation."
+        sousTitre="Indiquez les enfants prédécédés ou renonçants s’ils ont des descendants : ceux-ci viennent par représentation (C. civ. art. 754)."
         actions={
           <Bouton
             onClick={() =>
@@ -201,7 +224,7 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
 
       <Carte
         titre="Frères et sœurs"
-        sousTitre="Les neveux et nièces d’un frère ou d’une sœur prédécédé(e) viennent par représentation."
+        sousTitre="Les neveux et nièces d’un frère ou d’une sœur prédécédé(e) ou renonçant(e) viennent par représentation."
         actions={
           <Bouton
             onClick={() =>
@@ -231,7 +254,7 @@ export function EtapeFamille({ input, maj }: { input: SimulationInput; maj: Maj 
                     <Choix label="Lien" valeur={f.lignee} options={LIGNEES} onChange={(v) => maj((s) => (s.famille.freresSoeurs[i]!.lignee = v))} />
                   }
                 />
-                {f.vivant && (
+                {f.vivant && !f.renonce && (
                   <div className="pl-3">
                     <Case
                       label="Remplit les conditions d’exonération de CGI art. 796-0 ter"

@@ -54,7 +54,7 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
       if (!d.vivant && d.descendants.length === 0) {
         info('famille', 'predecede_sans_posterite', `${d.nom || etiquette} est prédécédé(e) sans descendant : il/elle n’est pas pris(e) en compte.`);
       }
-      if (d.vivant && d.descendants.length > 0) {
+      if (d.vivant && !d.renonce && d.descendants.length > 0) {
         info('famille', 'vivant_avec_descendants', `${d.nom || etiquette} est vivant(e) : ses descendants ne viennent pas à la succession (sauf legs).`);
       }
       verifierPredecedes(d.descendants, etiquette);
