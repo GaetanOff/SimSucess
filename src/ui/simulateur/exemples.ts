@@ -117,4 +117,35 @@ export const EXEMPLES: { id: string; titre: string; creer: () => SimulationInput
         s.legs = [{ id: 'ex-legs', beneficiaireId: 'ex-conjoint', type: 'quotite_disponible', numerateur: 1, denominateur: 2, montant: 0 }];
       }),
   },
+  {
+    id: 'assurance-vie',
+    titre: 'Veuve, 2 enfants, 450 000 € et deux contrats d’assurance-vie',
+    creer: () =>
+      base((s) => {
+        s.defunt.age = 82;
+        s.famille.enfants = [enfant('ex-a', 'Alice'), enfant('ex-b', 'Bruno')];
+        s.patrimoine.biensPropres = 450_000;
+        s.contratsAssuranceVie = [
+          {
+            id: 'ex-av-1',
+            libelle: 'Contrat alimenté avant 70 ans',
+            primesAvant70: 300_000,
+            primesApres70: 0,
+            capitalDeces: 400_000,
+            beneficiaires: [
+              { personneId: 'ex-a', quotePartPourcent: 50 },
+              { personneId: 'ex-b', quotePartPourcent: 50 },
+            ],
+          },
+          {
+            id: 'ex-av-2',
+            libelle: 'Contrat alimenté après 70 ans',
+            primesAvant70: 0,
+            primesApres70: 70_500,
+            capitalDeces: 80_000,
+            beneficiaires: [{ personneId: 'ex-a', quotePartPourcent: 100 }],
+          },
+        ];
+      }),
+  },
 ];

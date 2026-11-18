@@ -147,11 +147,13 @@ export function calculerAssuranceVie(params: {
     lignes.push({ libelle: `${c.libelle.trim() || `Contrat n° ${i + 1}`} — capital décès`, montant: v.capital });
     if (v.primesAvant70) lignes.push({ libelle: `  Primes versées avant ${bareme.assuranceVie.ageCharniere} ans`, montant: v.primesAvant70 });
     if (v.primesApres70) lignes.push({ libelle: `  Primes versées après ${bareme.assuranceVie.ageCharniere} ans`, montant: v.primesApres70 });
-    lignes.push({
-      libelle: '  Part du capital soumise au prélèvement (CGI art. 990 I)',
-      texte: v.mixte ? 'au prorata des primes' : undefined,
-      montant: v.capital990I,
-    });
+    if (v.capital990I) {
+      lignes.push({
+        libelle: '  Part du capital soumise au prélèvement (CGI art. 990 I)',
+        texte: v.mixte ? 'au prorata des primes' : undefined,
+        montant: v.capital990I,
+      });
+    }
     if (v.primesApres70) lignes.push({ libelle: '  Primes soumises aux droits de succession (CGI art. 757 B)', montant: v.primes757B });
     if (v.produitsExoneres) lignes.push({ libelle: `  Produits des primes versées après ${bareme.assuranceVie.ageCharniere} ans (exonérés)`, montant: v.produitsExoneres });
     lignes.push({
@@ -176,7 +178,7 @@ export function calculerAssuranceVie(params: {
     for (const [j, [id, d]] of taxables.entries()) {
       d.abattement757B = Math.min(parts[j]!, d.primesApres70);
       d.taxable757B = d.primesApres70 - d.abattement757B;
-      lignes.push({ libelle: `  ${nom(id)} : ${formatEuros(d.primesApres70)} / ${formatEuros(totalTaxable)} de l’abattement`, montant: d.abattement757B });
+      lignes.push({ libelle: `  ${nom(id)} (${formatEuros(d.primesApres70)} sur ${formatEuros(totalTaxable)} de primes taxables)`, montant: d.abattement757B });
     }
   }
 

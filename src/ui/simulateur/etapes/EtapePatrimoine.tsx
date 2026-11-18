@@ -1,6 +1,12 @@
-import { construireAnnuaire, formatEuros, nouvelId, type NatureDonation, type Resultat, type SimulationInput } from '../../../engine';
+import { BAREME_2026, construireAnnuaire, formatEuros, nouvelId, type NatureDonation, type Resultat, type SimulationInput } from '../../../engine';
 import type { Maj } from '../etat';
-import { Bouton, Carte, Case, ChampDate, ChampMontant, ChampPourcent, Choix, Grille, Vide } from '../../composants/ui';
+import { Bouton, Carte, Case, ChampDate, ChampMontant, ChampPourcent, ChampTexte, Choix, Grille, Vide } from '../../composants/ui';
+
+/** Quotes-parts égales au centième de point, le reliquat allant au dernier bénéficiaire (100 / 3 → 33,33 + 33,33 + 33,34). */
+function quotesEgales(n: number): number[] {
+  const base = Math.floor(10_000 / n) / 100;
+  return Array.from({ length: n }, (_, i) => (i === n - 1 ? Math.round((100 - base * (n - 1)) * 100) / 100 : base));
+}
 
 /**
  * Nature proposée par défaut : un enfant du défunt doit le rapport (C. civ. art. 843) ; un petit-enfant, qui
@@ -22,6 +28,10 @@ export function EtapePatrimoine({ input, maj, resultat }: { input: SimulationInp
   const indivision = conjoint !== null && !communaute;
   const annuaire = construireAnnuaire(famille);
   const beneficiaires = [...annuaire.values()].filter((f) => f.role !== 'parent' || f.vivant);
+  // La représentation ne joue pas en assurance-vie : seules les personnes vivantes peuvent être désignées.
+  const beneficiairesAv = [...annuaire.values()].filter((f) => f.vivant);
+  const optionsAv = beneficiairesAv.map((f) => ({ valeur: f.personne.id, libelle: `${f.personne.nom} — ${f.libelleLien}` }));
+  const age70 = BAREME_2026.assuranceVie.ageCharniere;
   const liq = resultat.liquidation;
 
   return (
@@ -162,6 +172,108 @@ export function EtapePatrimoine({ input, maj, resultat }: { input: SimulationInp
                 </Bouton>
               </div>
             ))}
+          </div>
+        )}
+      </Carte>
+
+      <Carte
+        titre="Assurance-vie"
+        sousTitre={`Contrats souscrits par le défunt sur sa tête. Les capitaux sont versés hors succession aux bénéficiaires désignés (C. assur. art. L132-12) et taxés à part : prélèvement de l’art. 990 I pour les primes versées avant ${age70} ans, droits de succession sur les primes versées après ${age70} ans (art. 757 B).`}
+        actions={
+          <Bouton
+            disabled={beneficiairesAv.length === 0}
+            onClick={() =>
+              maj((s) =>
+                s.contratsAssuranceVie.push({
+                  id: nouvelId('av'),
+                  libelle: `Contrat n° ${s.contratsAssuranceVie.length + 1}`,
+                  primesAvant70: 0,
+                  primesApres70: 0,
+                  capitalDeces: 0,
+                  beneficiaires: [{ personneId: beneficiairesAv[0]!.personne.id, quotePartPourcent: 100 }],
+                }),
+              )
+            }
+          >
+            + Ajouter un contrat
+          </Bouton>
+        }
+      >
+        {beneficiairesAv.length === 0 ? (
+          <Vide>Déclarez d’abord les membres de la famille ou les bénéficiaires à l’étape « Famille ».</Vide>
+        ) : input.contratsAssuranceVie.length === 0 ? (
+          <Vide>Aucun contrat d’assurance-vie.</Vide>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {input.contratsAssuranceVie.map((c, i) => {
+              const disponibles = beneficiairesAv.filter((f) => !c.beneficiaires.some((b) => b.personneId === f.personne.id));
+              return (
+                <div key={c.id} className="flex flex-col gap-3 rounded-md border border-trait bg-white p-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <ChampTexte className="min-w-0 flex-1" label="Contrat" valeur={c.libelle} onChange={(v) => maj((s) => (s.contratsAssuranceVie[i]!.libelle = v))} />
+                    <Bouton variante="danger" onClick={() => maj((s) => s.contratsAssuranceVie.splice(i, 1))}>
+                      Retirer le contrat
+                    </Bouton>
+                  </div>
+                  <Grille colonnes={3}>
+                    <ChampMontant
+                      label="Capital décès"
+                      aide="Valeur de rachat au jour du décès, communiquée par l’assureur."
+                      valeur={c.capitalDeces}
+                      onChange={(v) => maj((s) => (s.contratsAssuranceVie[i]!.capitalDeces = v))}
+                    />
+                    <ChampMontant
+                      label={`Primes versées avant ${age70} ans`}
+                      aide="Le capital qui en est issu supporte le prélèvement de l’art. 990 I."
+                      valeur={c.primesAvant70}
+                      onChange={(v) => maj((s) => (s.contratsAssuranceVie[i]!.primesAvant70 = v))}
+                    />
+                    <ChampMontant
+                      label={`Primes versées après ${age70} ans`}
+                      aide="Versements seuls, sans les intérêts (art. 757 B)."
+                      valeur={c.primesApres70}
+                      onChange={(v) => maj((s) => (s.contratsAssuranceVie[i]!.primesApres70 = v))}
+                    />
+                  </Grille>
+                  <fieldset className="flex flex-col gap-2 border-t border-trait pt-3">
+                    <legend className="sr-only">Bénéficiaires du contrat {c.libelle}</legend>
+                    {c.beneficiaires.map((b, j) => (
+                      <div key={b.personneId} className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1.6fr_0.6fr_auto]">
+                        <Choix
+                          label={j === 0 ? 'Bénéficiaire désigné' : `Bénéficiaire n° ${j + 1}`}
+                          valeur={b.personneId}
+                          options={optionsAv.filter((o) => o.valeur === b.personneId || disponibles.some((f) => f.personne.id === o.valeur))}
+                          onChange={(v) => maj((s) => (s.contratsAssuranceVie[i]!.beneficiaires[j]!.personneId = v))}
+                        />
+                        <ChampPourcent
+                          label="Quote-part"
+                          valeur={b.quotePartPourcent}
+                          onChange={(v) => maj((s) => (s.contratsAssuranceVie[i]!.beneficiaires[j]!.quotePartPourcent = v))}
+                        />
+                        <Bouton variante="discret" disabled={c.beneficiaires.length === 1} onClick={() => maj((s) => s.contratsAssuranceVie[i]!.beneficiaires.splice(j, 1))}>
+                          Retirer
+                        </Bouton>
+                      </div>
+                    ))}
+                    <div>
+                      <Bouton
+                        variante="discret"
+                        disabled={disponibles.length === 0}
+                        onClick={() =>
+                          maj((s) => {
+                            const liste = s.contratsAssuranceVie[i]!.beneficiaires;
+                            liste.push({ personneId: disponibles[0]!.personne.id, quotePartPourcent: 0 });
+                            quotesEgales(liste.length).forEach((q, k) => (liste[k]!.quotePartPourcent = q));
+                          })
+                        }
+                      >
+                        + Ajouter un bénéficiaire (parts égales)
+                      </Bouton>
+                    </div>
+                  </fieldset>
+                </div>
+              );
+            })}
           </div>
         )}
       </Carte>
