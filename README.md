@@ -1,8 +1,8 @@
 # SimSuccess — simulateur de succession (droit français)
 
 Site vitrine et espace client, 100 % côté client. Le simulateur (dans l’espace client) calcule la
-dévolution civile puis les droits de succession de chaque bénéficiaire, avec un détail pas à pas
-qui cite les articles du Code civil et du CGI.
+dévolution civile puis les droits de succession de chaque bénéficiaire, assurance-vie comprise, avec un
+détail pas à pas qui cite les articles du Code civil, du Code des assurances et du CGI.
 
 > **Simulation indicative, ne remplace pas l’avis d’un notaire.**
 
@@ -48,7 +48,7 @@ src/ui/
   simulateur/                formulaire en 5 étapes et résultats (composant contrôlé)
   composants/                éléments d'interface partagés
 src/engine/                  moteur pur, sans React
-  config/bareme-2026.ts      tous les barèmes, abattements, taux et quotités (vérifiés le 17/11/2026)
+  config/bareme-2026.ts      tous les barèmes, abattements, taux et quotités (vérifiés le 17/11/2026 ; assurance-vie le 18/11/2026)
   simuler.ts                 orchestrateur : saisie → Resultat
   validation.ts              contrôles de saisie (erreurs bloquantes / avertissements)
   perimetre.ts               cas « non géré »
@@ -59,6 +59,7 @@ src/engine/                  moteur pur, sans React
   rapport.ts                 rapport civil des donations entre descendants
   demembrement.ts            barème de l’usufruit (CGI art. 669)
   fiscalite.ts               profils fiscaux, barèmes progressifs, rappel des 15 ans
+  assuranceVie.ts            capitaux hors succession, prélèvement de l’art. 990 I, primes de l’art. 757 B
   fraction.ts / money.ts     fractions exactes, centimes entiers
   __tests__/                 Vitest (7 cas imposés, calculés sans forfait funéraire, + tests unitaires)
 src/ui/__tests__/             tests d’interface (Testing Library + happy-dom)
@@ -86,6 +87,7 @@ sont arrondis à l’euro à la fin.
 | J | Frais funéraires | Montant réel déduit pour le partage civil ; pour les droits, déduction forfaitaire de 1 500 € sans justificatif (CGI art. 775), option cochée par défaut. L’écart est réparti entre les bénéficiaires de la masse à proportion de ce qu’ils y prennent. |
 | K | Base du 1/4 du conjoint | Masse de l’art. 758-5 : biens existants et donations rapportables à des successibles ; le droit ne s’exerce que sur les biens non légués. |
 | L | Art. 669 | Âge en années révolues : 70 ans → usufruit 40 %. |
+| M | Assurance-vie | Capitaux hors succession (C. assur. art. L132-12) : ni rapport ni réduction (art. L132-13), sans effet sur la réserve et le partage ; des primes atteignant l’actif net en présence de réservataires déclenchent une alerte « primes manifestement exagérées ». Capital issu des primes versées avant 70 ans : prélèvement de CGI art. 990 I après 152 500 € d’abattement par bénéficiaire, tous contrats confondus, 20 % jusqu’à 700 000 € de part taxable puis 31,25 %. Primes versées après 70 ans : abattement global de 30 500 € réparti entre bénéficiaires non exonérés au prorata de leurs primes (BOI-ENR-DMTG-10-10-20-20 § 210 et 220), solde ajouté à l’assiette des droits de succession du bénéficiaire, sous le même abattement ; produits exonérés. Conjoint, partenaire de PACS et frère ou sœur de l’art. 796-0 ter exonérés des deux impositions. Un représentant voit ces primes liquidées à part, sous son abattement personnel (§ 250 à 280). |
 
 ## Limites connues et simplifications
 
@@ -106,8 +108,10 @@ sont arrondis à l’euro à la fin.
 - Non appliqués : exonérations particulières (victimes de guerre, etc.), régimes spéciaux (Dutreil, bois et forêts, monuments historiques…). La réduction pour charges de famille (art. 780) est abrogée pour les successions ouvertes depuis le 1er janvier 2017.
 - Un petit-enfant ou un neveu gratifié sans venir par représentation reçoit l’abattement de 1 594 € (ou 7 967 € pour un neveu).
 - Neveu ou nièce venant par représentation et également légataire : double liquidation (part légale au tarif des frères et sœurs, legs au tarif personnel sous le reliquat d’abattement), par analogie avec la doctrine administrative sur l’assurance-vie (BOI-ENR-DMTG-10-50-80 § 320 et 390) — à confirmer.
+- Assurance-vie : le défunt est souscripteur et assuré ; contrats supposés souscrits depuis le 20 novembre 1991 et primes versées depuis le 13 octobre 1998 (pas de contrat ancien exonéré ni soumis au seul art. 990 I) ; ni contrat « vie-génération » (abattement de 20 %), ni PER, ni clause bénéficiaire démembrée, ni bénéficiaire de second rang (un bénéficiaire prédécédé est refusé à la saisie). Le capital saisi est la valeur de rachat au décès. Contrat alimenté avant et après 70 ans : la part soumise à l’art. 990 I est estimée au prorata des primes (l’assureur l’établit prime par prime ou par la méthode globale) ; les primes de l’art. 757 B sont limitées au capital restant (contrat en perte). Prélèvement et part taxable arrondis à l’euro.
+- Représentant à la fois légataire et bénéficiaire d’un contrat : legs et assurance-vie sont liquidés séparément, alors que le BOFiP les réunit sous l’abattement personnel (BOI-ENR-DMTG-10-10-20-20 § 260) — à confirmer.
 
-**Hors périmètre V1** (message « non géré », calcul effectué sans en tenir compte) : assurance-vie, SCI, démembrements préexistants, successions internationales, adoption simple (traitée comme une filiation par le sang), pactes Dutreil.
+**Hors périmètre V1** (message « non géré », calcul effectué sans en tenir compte) : SCI, démembrements préexistants, successions internationales, adoption simple (traitée comme une filiation par le sang), pactes Dutreil.
 
 **Espace client (démonstration)**
 - Authentification simulée : comptes et dossiers stockés dans le navigateur. Les mots de passe sont dérivés (PBKDF2-SHA-256, 120 000 itérations, sel aléatoire), jamais stockés en clair, mais toute personne ayant accès au navigateur accède aux données : **aucune sécurité réelle**.

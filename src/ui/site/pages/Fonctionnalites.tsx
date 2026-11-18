@@ -1,8 +1,10 @@
 import { Link } from 'react-router';
-import { BAREME_2026, LIBELLES_HORS_PERIMETRE } from '../../../engine';
+import { BAREME_2026, euros, formatEuros, LIBELLES_HORS_PERIMETRE } from '../../../engine';
 import { useTitre } from '../../composants/useTitre';
 import { DESCRIPTIONS } from '../descriptions';
 import { EnTetePage, LienBouton, Section, TitreSection } from '../composants';
+
+const AV = BAREME_2026.assuranceVie;
 
 const GROUPES: { titre: string; points: string[] }[] = [
   {
@@ -25,6 +27,7 @@ const GROUPES: { titre: string; points: string[] }[] = [
       'Options du conjoint survivant, avec ou sans donation au dernier vivant',
       'Réserve héréditaire, quotité disponible et réduction des legs',
       'Rapport civil des donations en avancement de part',
+      'Assurance-vie hors succession : ni rapport ni réduction, primes manifestement exagérées signalées',
     ],
   },
   {
@@ -36,6 +39,7 @@ const GROUPES: { titre: string; points: string[] }[] = [
       `Rappel des donations de moins de ${BAREME_2026.rappelFiscalAnnees} ans`,
       'Valorisation de l’usufruit et de la nue-propriété selon l’âge',
       'Exonération des frères et sœurs (conditions de l’art. 796-0 ter déclarées par l’utilisateur)',
+      `Assurance-vie : prélèvement de l’art. 990 I après ${formatEuros(euros(AV.abattementParBeneficiaire))} d’abattement par bénéficiaire, primes versées après ${AV.ageCharniere} ans taxées au-delà de ${formatEuros(euros(AV.abattementPrimesApres70))} (art. 757 B)`,
     ],
   },
   {
