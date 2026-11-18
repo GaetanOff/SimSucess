@@ -1,5 +1,15 @@
 /** API publique du moteur de calcul (aucune dépendance à React). */
 export { simuler } from './simuler';
+export {
+  comparerOptionsConjoint,
+  construireSecondDeces,
+  simulerSecondDeces,
+  hypothesesSecondDecesParDefaut,
+  type ComparaisonOption,
+  type HypothesesSecondDeces,
+  type PatrimoineSecondDeces,
+  type SecondDeces,
+} from './secondDeces';
 export { valider } from './validation';
 export { devoluer, descriptionQuote, LIBELLES_OPTIONS } from './devolution';
 export { tauxUsufruit, tauxNuePropriete } from './demembrement';
