@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import type { SimulationInput } from '../../engine';
+import type { HypothesesSecondDeces, SimulationInput } from '../../engine';
 import { ErreurConflit, type Dossier } from '../../services/dossiers';
 import { exporterDossier, nomFichierExport } from '../../services/format';
 import { telecharger } from '../composants/fichiers';
@@ -47,9 +47,13 @@ export function PageDossier() {
 
 type EtatEnregistrement = 'enregistre' | 'modifie' | 'enregistrement' | 'erreur' | 'conflit';
 
+/** Contenu enregistré du dossier, sérialisé pour détecter les vraies modifications. */
+const empreinte = (c: { nom: string; situation: SimulationInput; hypotheses: HypothesesSecondDeces }) => JSON.stringify(c);
+
 function EditeurDossier({ initial }: { initial: Dossier }) {
   const { services } = useSession();
   const [situation, setSituation] = useState<SimulationInput>(initial.situation);
+  const [hypotheses, setHypotheses] = useState<HypothesesSecondDeces>(initial.hypothesesSecondDeces);
   const [nom, setNom] = useState(initial.nom);
   const [etat, setEtat] = useState<EtatEnregistrement>('enregistre');
   const [detailErreur, setDetailErreur] = useState('');
@@ -57,20 +61,20 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
 
   // Dernier état enregistré et état courant, pour n'écrire que les vraies modifications
   // et pour enregistrer ce qui reste en attente si l'on quitte la page.
-  const enregistre = useRef(JSON.stringify({ nom: initial.nom, situation: initial.situation }));
+  const enregistre = useRef(empreinte({ nom: initial.nom, situation: initial.situation, hypotheses: initial.hypothesesSecondDeces }));
   // Date de la version enregistrée sur laquelle s'appuient les modifications (contrôle de concurrence).
   const versionLue = useRef(initial.modifieLe);
-  const courant = useRef({ nom, situation });
+  const courant = useRef({ nom, situation, hypotheses });
   useEffect(() => {
-    courant.current = { nom, situation };
+    courant.current = { nom, situation, hypotheses };
   });
 
   const conflit = useRef(false);
   const enregistrer = useRef(async (forcer = false) => {
     if (conflit.current && !forcer) return;
-    const { nom: n, situation: s } = courant.current;
-    const empreinte = JSON.stringify({ nom: n, situation: s });
-    if (empreinte === enregistre.current && !forcer) return;
+    const { nom: n, situation: s, hypotheses: h } = courant.current;
+    const e = empreinte(courant.current);
+    if (e === enregistre.current && !forcer) return;
     setEtat('enregistrement');
     try {
       if (forcer) {
@@ -78,9 +82,15 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
         const stocke = await services.dossiers.obtenir(initial.proprietaireId, initial.id);
         if (stocke) versionLue.current = stocke.modifieLe;
       }
-      const d = await services.dossiers.enregistrer({ ...initial, modifieLe: versionLue.current, nom: n.trim() || initial.nom, situation: s });
+      const d = await services.dossiers.enregistrer({
+        ...initial,
+        modifieLe: versionLue.current,
+        nom: n.trim() || initial.nom,
+        situation: s,
+        hypothesesSecondDeces: h,
+      });
       versionLue.current = d.modifieLe;
-      enregistre.current = empreinte;
+      enregistre.current = e;
       conflit.current = false;
       setModifieLe(d.modifieLe);
       setEtat('enregistre');
@@ -97,11 +107,11 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
 
   useEffect(() => {
     // En conflit, rien n'est enregistré automatiquement tant que l'utilisateur n'a pas choisi.
-    if (conflit.current || JSON.stringify({ nom, situation }) === enregistre.current) return;
+    if (conflit.current || empreinte({ nom, situation, hypotheses }) === enregistre.current) return;
     setEtat('modifie');
     const t = setTimeout(() => void enregistrer.current(), DELAI_ENREGISTREMENT_MS);
     return () => clearTimeout(t);
-  }, [nom, situation]);
+  }, [nom, situation, hypotheses]);
 
   useEffect(() => {
     const avantFermeture = () => void enregistrer.current();
@@ -153,10 +163,10 @@ function EditeurDossier({ initial }: { initial: Dossier }) {
           <Link to={`/espace/comparer?a=${initial.id}`} className="inline-flex items-center rounded-md border border-trait-fort bg-white px-3.5 py-2 text-sm font-medium text-encre hover:bg-papier">
             Comparer
           </Link>
-          <Bouton onClick={() => telecharger(nomFichierExport(nom), exporterDossier(nom, situation))}>Exporter</Bouton>
+          <Bouton onClick={() => telecharger(nomFichierExport(nom), exporterDossier(nom, situation, hypotheses))}>Exporter</Bouton>
         </div>
       </div>
-      <Simulateur situation={situation} setSituation={setSituation} />
+      <Simulateur situation={situation} setSituation={setSituation} hypotheses={hypotheses} setHypotheses={setHypotheses} />
     </div>
   );
 }

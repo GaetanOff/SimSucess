@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { situationVierge } from '../../engine';
+import { hypothesesSecondDecesParDefaut, situationVierge, type HypothesesSecondDeces } from '../../engine';
 import { EXEMPLES } from '../../ui/simulateur/exemples';
 import { creerServiceAuthLocal, ErreurAuth } from '../auth';
 import { creerDepotLocal, ErreurConflit } from '../dossiers';
-import { ErreurFormat, exporterDossier, importerDossier, nomFichierExport, normaliserSituation } from '../format';
+import { ErreurFormat, exporterDossier, importerDossier, nomFichierExport, normaliserHypothesesSecondDeces, normaliserSituation } from '../format';
 import { ErreurStockage, stockageMemoire, stockageNavigateur } from '../stockage';
 
 const auth = (stockage = stockageMemoire()) => creerServiceAuthLocal(stockage, { iterations: 1_000 });
+
+/** Hypothèses du second décès différentes de celles par défaut sur chaque champ. */
+const hypothesesTest = (): HypothesesSecondDeces => ({
+  patrimoinePropre: 150_000,
+  inclurePartCommunaute: false,
+  inclureBiensRecus: false,
+  delaiAnnees: 8,
+  donationsConjoint: [{ id: 'don-1', beneficiaireId: 'e1', montant: 50_000, montantExonere: 0, date: '2024-03-01', nature: 'avancement_de_part' }],
+});
 
 describe('Stockage navigateur', () => {
   const faux = (setItem: (k: string, v: string) => void) => {
@@ -139,6 +148,30 @@ describe('Dépôt local des dossiers', () => {
     const stockage = stockageMemoire({ 'simsuccess:dossiers:u1': JSON.stringify([{ id: 'x', nom: 'Cassé', situation: 42 }, { pas: 'un dossier' }]) });
     expect(await depot(stockage).lister('u1')).toEqual([]);
   });
+
+  it('enregistre les hypothèses du second décès avec le dossier et les copie à la duplication', async () => {
+    const stockage = stockageMemoire();
+    const d = depot(stockage);
+    expect((await d.creer('u1', 'Par défaut', situationVierge())).hypothesesSecondDeces).toEqual(hypothesesSecondDecesParDefaut());
+
+    const cree = await d.creer('u1', 'Dossier', situationVierge('2026-09-29'), hypothesesTest());
+    await d.enregistrer({ ...cree, hypothesesSecondDeces: { ...cree.hypothesesSecondDeces, delaiAnnees: 12 } });
+    // Relecture par un nouveau dépôt sur le même stockage : rien n'est gardé en mémoire.
+    const relu = await depot(stockage).obtenir('u1', cree.id);
+    expect(relu?.hypothesesSecondDeces).toEqual({ ...hypothesesTest(), delaiAnnees: 12 });
+
+    const copie = await d.dupliquer('u1', cree.id);
+    expect(copie.hypothesesSecondDeces).toEqual(relu?.hypothesesSecondDeces);
+    expect(copie.hypothesesSecondDeces).not.toBe(relu?.hypothesesSecondDeces);
+  });
+
+  it('dossier enregistré par une version antérieure : hypothèses par défaut, ou assainies si altérées', async () => {
+    const ancien = { id: 'a', nom: 'Ancien', creeLe: '2026-01-01T00:00:00.000Z', modifieLe: '2026-01-01T00:00:00.000Z', situation: situationVierge('2026-09-29') };
+    const altere = { ...ancien, id: 'b', hypothesesSecondDeces: { patrimoinePropre: '200000', delaiAnnees: 5, donationsConjoint: 'aucune' } };
+    const d = depot(stockageMemoire({ 'simsuccess:dossiers:u1': JSON.stringify([ancien, altere]) }));
+    expect((await d.obtenir('u1', 'a'))?.hypothesesSecondDeces).toEqual(hypothesesSecondDecesParDefaut());
+    expect((await d.obtenir('u1', 'b'))?.hypothesesSecondDeces).toEqual({ ...hypothesesSecondDecesParDefaut(), delaiAnnees: 5 });
+  });
 });
 
 describe('Concurrence entre onglets', () => {
@@ -160,6 +193,44 @@ describe('Export et import de dossiers', () => {
       expect(nom).toBe(ex.titre);
       expect(relue).toEqual(situation);
     }
+  });
+
+  it('fait un aller-retour des hypothèses du second décès', () => {
+    const situation = EXEMPLES.find((e) => e.id === 'communaute-usufruit')!.creer();
+    const texte = exporterDossier('Succession Dupont', situation, hypothesesTest());
+    expect(JSON.parse(texte)).toMatchObject({ format: 'simsuccess-dossier', version: 1, hypothesesSecondDeces: hypothesesTest() });
+    const relu = importerDossier(texte);
+    expect(relu.situation).toEqual(situation);
+    expect(relu.hypothesesSecondDeces).toEqual(hypothesesTest());
+  });
+
+  it('lit un fichier de l’ancien format, sans hypothèses du second décès', () => {
+    // Fichier tel qu'exporté avant l'ajout des hypothèses : mêmes format et version, sans le champ.
+    const ancien = JSON.stringify({ format: 'simsuccess-dossier', version: 1, exporteLe: '2026-06-01T08:00:00.000Z', nom: 'Ancien', situation: situationVierge('2026-05-15') });
+    const { nom, situation, hypothesesSecondDeces } = importerDossier(ancien);
+    expect(nom).toBe('Ancien');
+    expect(situation.dateDeces).toBe('2026-05-15');
+    expect(hypothesesSecondDeces).toEqual(hypothesesSecondDecesParDefaut());
+  });
+
+  it('assainit des hypothèses du second décès altérées', () => {
+    const h = normaliserHypothesesSecondDeces(
+      {
+        patrimoinePropre: 'beaucoup',
+        inclurePartCommunaute: false,
+        inclureBiensRecus: 'oui',
+        delaiAnnees: Number.NaN,
+        donationsConjoint: [{ beneficiaireId: 'e1', montant: 20_000 }, 'intrus', null],
+        inconnu: true,
+      },
+      situationVierge('2026-05-15'),
+    );
+    expect(h).toMatchObject({ patrimoinePropre: 0, inclurePartCommunaute: false, inclureBiensRecus: true, delaiAnnees: 0 });
+    expect(h).not.toHaveProperty('inconnu');
+    expect(h.donationsConjoint).toHaveLength(1);
+    expect(h.donationsConjoint[0]).toMatchObject({ beneficiaireId: 'e1', montant: 20_000, montantExonere: 0, date: '2026-05-15', nature: 'avancement_de_part' });
+    expect(h.donationsConjoint[0]?.id).toBeTruthy();
+    expect(normaliserHypothesesSecondDeces('pas un objet')).toEqual(hypothesesSecondDecesParDefaut());
   });
 
   it('rejette les fichiers qui ne sont pas des dossiers', () => {

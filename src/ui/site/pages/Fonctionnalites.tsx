@@ -43,7 +43,7 @@ const GROUPES: { titre: string; points: string[] }[] = [
     points: [
       'Dossiers de simulation enregistrés, dupliqués, renommés',
       'Comparaison de deux scénarios côte à côte',
-      'Comparaison chiffrée des options du conjoint',
+      'Comparaison chiffrée des options du conjoint, second décès compris',
       'Détail pas à pas avec articles de loi',
       'Impression et PDF via la boîte d’impression du navigateur',
       'Export et import des dossiers en fichier',

@@ -2,7 +2,8 @@
 
 Site vitrine et espace client, 100 % côté client. Le simulateur (dans l’espace client) calcule la
 dévolution civile puis les droits de succession de chaque bénéficiaire, avec un détail pas à pas
-qui cite les articles du Code civil et du CGI.
+qui cite les articles du Code civil et du CGI. Il compare les options du conjoint survivant en chiffrant
+aussi le second décès, quand le conjoint transmet à son tour ses biens aux enfants communs.
 
 > **Simulation indicative, ne remplace pas l’avis d’un notaire.**
 
@@ -40,16 +41,21 @@ src/services/                accès aux données, derrière des interfaces (sans
   auth.ts                    ServiceAuth + implémentation locale (PBKDF2, localStorage)
   dossiers.ts                DepotDossiers + implémentation locale
   format.ts                  export / import de dossiers, lecture défensive d'une situation
+                             et des hypothèses du second décès
   stockage.ts                localStorage protégé, repli mémoire
 src/ui/
   marque.ts                  nom, coordonnées, mentions légales (valeurs [à compléter])
   site/                      vitrine : pages, guide (barèmes lus depuis le moteur)
   espace/                    session, accès, tableau de bord, dossier, comparaison, profil
-  simulateur/                formulaire en 5 étapes et résultats (composant contrôlé)
+  simulateur/                formulaire en 5 étapes et résultats (composant contrôlé) ;
+                             comparateur des options du conjoint à l'étape « Options »,
+                             repris dans les résultats (resultats/ComparaisonOptions.tsx)
   composants/                éléments d'interface partagés
 src/engine/                  moteur pur, sans React
   config/bareme-2026.ts      tous les barèmes, abattements, taux et quotités (vérifiés le 17/11/2026)
   simuler.ts                 orchestrateur : saisie → Resultat
+  secondDeces.ts             comparateur des options du conjoint : construit la saisie du second
+                             décès à partir du résultat du premier et rejoue simuler (aucune règle dupliquée)
   validation.ts              contrôles de saisie (erreurs bloquantes / avertissements)
   perimetre.ts               cas « non géré »
   liquidation.ts             régime matrimonial, indivision, actif net
@@ -86,6 +92,7 @@ sont arrondis à l’euro à la fin.
 | J | Frais funéraires | Montant réel déduit pour le partage civil ; pour les droits, déduction forfaitaire de 1 500 € sans justificatif (CGI art. 775), option cochée par défaut. L’écart est réparti entre les bénéficiaires de la masse à proportion de ce qu’ils y prennent. |
 | K | Base du 1/4 du conjoint | Masse de l’art. 758-5 : biens existants et donations rapportables à des successibles ; le droit ne s’exerce que sur les biens non légués. |
 | L | Art. 669 | Âge en années révolues : 70 ans → usufruit 40 %. |
+| M | Second décès (comparateur) | Le conjoint transmet aux seuls enfants communs (et à leurs descendants par représentation), qui bénéficient d’un nouvel abattement (CGI art. 779 I). L’usufruit s’éteint sans droits (CGI art. 1133). Les donations du conjoint de moins de 15 ans à la date du second décès (premier décès + délai saisi) sont rappelées (CGI art. 784). Net transmis aux enfants : nue-propriété comptée en pleine propriété, moins les droits des deux décès. |
 
 ## Limites connues et simplifications
 
@@ -106,6 +113,15 @@ sont arrondis à l’euro à la fin.
 - Non appliqués : exonérations particulières (victimes de guerre, etc.), régimes spéciaux (Dutreil, bois et forêts, monuments historiques…). La réduction pour charges de famille (art. 780) est abrogée pour les successions ouvertes depuis le 1er janvier 2017.
 - Un petit-enfant ou un neveu gratifié sans venir par représentation reçoit l’abattement de 1 594 € (ou 7 967 € pour un neveu).
 - Neveu ou nièce venant par représentation et également légataire : double liquidation (part légale au tarif des frères et sœurs, legs au tarif personnel sous le reliquat d’abattement), par analogie avec la doctrine administrative sur l’assurance-vie (BOI-ENR-DMTG-10-50-80 § 320 et 390) — à confirmer.
+
+**Comparateur des options du conjoint (second décès)**
+- Estimation : valeurs du premier décès, sans revalorisation, consommation ni capitalisation des revenus entre les deux décès ; le barème en vigueur est appliqué au second décès quel que soit le délai saisi.
+- Patrimoine du conjoint au second décès : patrimoine propre saisi en un seul montant net, sa part de communauté ou d’indivision et les biens reçus en pleine propriété (ces deux postes peuvent être exclus). Mêmes frais funéraires qu’au premier décès.
+- Héritiers du conjoint : ses descendants issus des deux époux. Un enfant non commun n’hérite pas de lui (signalé) ; sans enfant commun, le second décès n’est pas chiffré. Ni testament, ni remariage, ni assurance-vie au second décès.
+- Donations du conjoint : en avancement de part, sans part exonérée.
+- Quasi-usufruit sur des sommes d’argent : la créance de restitution des enfants au second décès n’est pas prise en compte.
+- Hypothèses enregistrées avec le dossier, à côté de la situation, et dans le fichier d’export ; un dossier ou un fichier d’une version antérieure reçoit les hypothèses par défaut. Le tableau comparatif et le rappel des hypothèses sont repris dans les résultats et leur impression.
+- La page « Comparer deux scénarios » ne porte que sur le premier décès.
 
 **Hors périmètre V1** (message « non géré », calcul effectué sans en tenir compte) : assurance-vie, SCI, démembrements préexistants, successions internationales, adoption simple (traitée comme une filiation par le sang), pactes Dutreil.
 

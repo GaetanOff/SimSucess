@@ -1,5 +1,5 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import { simuler, type EtapeFormulaire, type SimulationInput } from '../../engine';
+import { simuler, type EtapeFormulaire, type HypothesesSecondDeces, type SimulationInput } from '../../engine';
 import { ListeAlertes } from '../composants/Alertes';
 import { Bouton } from '../composants/ui';
 import { creerMaj } from './etat';
@@ -20,15 +20,20 @@ const ETAPES: { id: EtapeId; titre: string; description: string }[] = [
 ];
 
 /**
- * Simulateur en 5 étapes. Composant contrôlé : la situation est détenue par le parent (dossier).
+ * Simulateur en 5 étapes. Composant contrôlé : la situation et les hypothèses du comparateur (second décès)
+ * sont détenues par le parent (dossier), qui les enregistre.
  */
 export function Simulateur({
   situation,
   setSituation,
+  hypotheses,
+  setHypotheses,
   etapeInitiale = 'defunt',
 }: {
   situation: SimulationInput;
   setSituation: Dispatch<SetStateAction<SimulationInput>>;
+  hypotheses: HypothesesSecondDeces;
+  setHypotheses: Dispatch<SetStateAction<HypothesesSecondDeces>>;
   etapeInitiale?: EtapeId;
 }) {
   const [etape, setEtape] = useState<EtapeId>(etapeInitiale);
@@ -92,8 +97,8 @@ export function Simulateur({
       {etape === 'defunt' && <EtapeDefunt input={situation} maj={maj} />}
       {etape === 'famille' && <EtapeFamille input={situation} maj={maj} />}
       {etape === 'patrimoine' && <EtapePatrimoine input={situation} maj={maj} resultat={resultat} />}
-      {etape === 'options' && <EtapeOptions input={situation} maj={maj} resultat={resultat} />}
-      {etape === 'resultats' && <EtapeResultats input={situation} resultat={resultat} allerA={aller} />}
+      {etape === 'options' && <EtapeOptions input={situation} maj={maj} resultat={resultat} hypotheses={hypotheses} setHypotheses={setHypotheses} />}
+      {etape === 'resultats' && <EtapeResultats input={situation} resultat={resultat} hypotheses={hypotheses} allerA={aller} />}
 
       {etape !== 'resultats' && (erreursEtape.length > 0 || alertesEtape.length > 0) && (
         <div className="mt-5">

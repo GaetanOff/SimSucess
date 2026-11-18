@@ -4,7 +4,8 @@ import type { Bareme } from './config/bareme-2026';
 import { euros, formatEuros } from './money';
 import type { Alerte, Descendant, EtapeFormulaire, SimulationInput } from './types';
 
-const AGE_MAX = 125;
+/** Âge maximal accepté à la saisie (garde-fou). */
+export const AGE_MAX = 125;
 
 /**
  * Contrôle de cohérence des saisies. Les alertes de niveau « erreur » bloquent le calcul ;

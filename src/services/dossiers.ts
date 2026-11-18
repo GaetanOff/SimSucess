@@ -1,5 +1,5 @@
-import type { SimulationInput } from '../engine';
-import { normaliserSituation } from './format';
+import { hypothesesSecondDecesParDefaut, type HypothesesSecondDeces, type SimulationInput } from '../engine';
+import { normaliserHypothesesSecondDeces, normaliserSituation } from './format';
 import { ecrireJson, lireJson, type Stockage } from './stockage';
 
 export interface Dossier {
@@ -9,6 +9,12 @@ export interface Dossier {
   creeLe: string;
   modifieLe: string;
   situation: SimulationInput;
+  /**
+   * Hypothèses du comparateur des options du conjoint (second décès). Rangées à côté de la situation, et non
+   * dedans : elles ne servent pas au calcul du premier décès. Un dossier enregistré sans elles (version
+   * antérieure) reçoit les hypothèses par défaut à la lecture.
+   */
+  hypothesesSecondDeces: HypothesesSecondDeces;
 }
 
 /** Le dossier a été modifié ailleurs (autre onglet, autre appareil) depuis sa lecture. */
@@ -29,7 +35,8 @@ export class ErreurConflit extends Error {
 export interface DepotDossiers {
   lister(proprietaireId: string): Promise<Dossier[]>;
   obtenir(proprietaireId: string, id: string): Promise<Dossier | null>;
-  creer(proprietaireId: string, nom: string, situation: SimulationInput): Promise<Dossier>;
+  /** Sans hypothèses du second décès, le dossier reçoit `hypothesesSecondDecesParDefaut()`. */
+  creer(proprietaireId: string, nom: string, situation: SimulationInput, hypothesesSecondDeces?: HypothesesSecondDeces): Promise<Dossier>;
   enregistrer(dossier: Dossier): Promise<Dossier>;
   dupliquer(proprietaireId: string, id: string): Promise<Dossier>;
   supprimer(proprietaireId: string, id: string): Promise<void>;
@@ -51,7 +58,16 @@ export function creerDepotLocal(
       try {
         const d = brut as Dossier;
         if (typeof d.id !== 'string') return [];
-        return [{ ...d, proprietaireId: p, nom: String(d.nom ?? 'Sans titre'), situation: normaliserSituation(d.situation) }];
+        const situation = normaliserSituation(d.situation);
+        return [
+          {
+            ...d,
+            proprietaireId: p,
+            nom: String(d.nom ?? 'Sans titre'),
+            situation,
+            hypothesesSecondDeces: normaliserHypothesesSecondDeces(d.hypothesesSecondDeces, situation),
+          },
+        ];
       } catch {
         return [];
       }
@@ -66,9 +82,9 @@ export function creerDepotLocal(
     async obtenir(p, id) {
       return charger(p).find((d) => d.id === id) ?? null;
     },
-    async creer(p, nom, situation) {
+    async creer(p, nom, situation, hypothesesSecondDeces = hypothesesSecondDecesParDefaut()) {
       const t = maintenant();
-      const d: Dossier = { id: genererId(), proprietaireId: p, nom: nom.trim() || 'Sans titre', creeLe: t, modifieLe: t, situation };
+      const d: Dossier = { id: genererId(), proprietaireId: p, nom: nom.trim() || 'Sans titre', creeLe: t, modifieLe: t, situation, hypothesesSecondDeces };
       sauver(p, [...charger(p), d]);
       return d;
     },
@@ -84,7 +100,7 @@ export function creerDepotLocal(
     async dupliquer(p, id) {
       const source = charger(p).find((d) => d.id === id);
       if (!source) throw new Error('Dossier introuvable');
-      return this.creer(p, `${source.nom} (copie)`, structuredClone(source.situation));
+      return this.creer(p, `${source.nom} (copie)`, structuredClone(source.situation), structuredClone(source.hypothesesSecondDeces));
     },
     async supprimer(p, id) {
       sauver(p, charger(p).filter((d) => d.id !== id));

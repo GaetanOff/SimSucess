@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, type Dispatch, type SetStateAction } from 'react';
 import {
+  comparerOptionsConjoint,
   construireAnnuaire,
   formatEuros,
   LIBELLES_OPTIONS,
   nouvelId,
-  simuler,
+  type HypothesesSecondDeces,
   type OptionConjoint,
   type Resultat,
   type SimulationInput,
@@ -12,6 +13,7 @@ import {
 } from '../../../engine';
 import type { Maj } from '../etat';
 import { Bouton, Carte, ChampEntier, ChampMontant, Choix, Vide } from '../../composants/ui';
+import { ComparateurSecondDeces } from './ComparateurSecondDeces';
 
 const EXPLICATIONS: Record<OptionConjoint, string> = {
   usufruit_total: 'Le conjoint jouit de tous les biens (revenus, occupation) ; les enfants en ont la nue-propriété.',
@@ -26,21 +28,25 @@ const TYPES_LEGS: { valeur: TypeLegs; libelle: string }[] = [
   { valeur: 'montant', libelle: 'Une somme d’argent' },
 ];
 
-export function EtapeOptions({ input, maj, resultat }: { input: SimulationInput; maj: Maj; resultat: Resultat }) {
+export function EtapeOptions({
+  input,
+  maj,
+  resultat,
+  hypotheses,
+  setHypotheses,
+}: {
+  input: SimulationInput;
+  maj: Maj;
+  resultat: Resultat;
+  hypotheses: HypothesesSecondDeces;
+  setHypotheses: Dispatch<SetStateAction<HypothesesSecondDeces>>;
+}) {
   const conjoint = input.famille.conjoint;
   const marie = conjoint?.statut === 'marie';
   const options = resultat.optionsConjointOuvertes;
 
-  // Aperçu chiffré de chaque option ouverte (le moteur est rejoué pour chacune).
-  const apercus = useMemo(
-    () =>
-      options.map((o) => {
-        const r = simuler({ ...input, optionConjoint: o });
-        const c = r.heritiers.find((h) => h.personneId === conjoint?.id);
-        return { option: o, valeurConjoint: c?.valeurRecue ?? 0, totalDroits: r.totalDroits };
-      }),
-    [input, options, conjoint?.id],
-  );
+  // Chaque option ouverte est chiffrée au premier et au second décès (le moteur est rejoué pour chacune).
+  const comparaisons = useMemo(() => comparerOptionsConjoint(input, hypotheses), [input, hypotheses]);
 
   const annuaire = construireAnnuaire(input.famille);
   const beneficiaires = [...annuaire.values()].filter((f) => f.vivant);
@@ -64,7 +70,7 @@ export function EtapeOptions({ input, maj, resultat }: { input: SimulationInput;
               </p>
             )}
             <div role="radiogroup" className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {apercus.map(({ option, valeurConjoint, totalDroits }) => {
+              {comparaisons.map(({ option, valeurConjoint, droitsPremier }) => {
                 const actif = resultat.optionConjointRetenue === option;
                 return (
                   <button
@@ -85,7 +91,7 @@ export function EtapeOptions({ input, maj, resultat }: { input: SimulationInput;
                         Conjoint : <strong>{formatEuros(valeurConjoint)}</strong>
                       </span>
                       <span>
-                        Droits totaux : <strong>{formatEuros(totalDroits)}</strong>
+                        Droits au premier décès : <strong>{formatEuros(droitsPremier)}</strong>
                       </span>
                     </span>
                   </button>
@@ -99,6 +105,17 @@ export function EtapeOptions({ input, maj, resultat }: { input: SimulationInput;
           </div>
         )}
       </Carte>
+
+      {marie && resultat.valide && comparaisons.length > 0 && (
+        <ComparateurSecondDeces
+          input={input}
+          comparaisons={comparaisons}
+          optionRetenue={resultat.optionConjointRetenue}
+          liquidation={resultat.liquidation}
+          hypotheses={hypotheses}
+          setHypotheses={setHypotheses}
+        />
+      )}
 
       <Carte
         titre="Testament — legs"

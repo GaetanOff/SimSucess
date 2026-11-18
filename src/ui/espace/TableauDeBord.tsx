@@ -55,8 +55,8 @@ export function TableauDeBord() {
 
   const importer = async (f: File) => {
     try {
-      const { nom, situation } = importerDossier(await lireFichierTexte(f));
-      const d = await services.dossiers.creer(utilisateur.id, nom, situation);
+      const { nom, situation, hypothesesSecondDeces } = importerDossier(await lireFichierTexte(f));
+      const d = await services.dossiers.creer(utilisateur.id, nom, situation, hypothesesSecondDeces);
       await recharger();
       setMessage({ ton: 'ok', texte: `Dossier « ${d.nom} » importé.` });
     } catch (err) {
@@ -188,7 +188,7 @@ export function TableauDeBord() {
                   <Bouton variante="discret" onClick={() => naviguer(`/espace/comparer?a=${d.id}`)}>
                     Comparer
                   </Bouton>
-                  <Bouton variante="discret" onClick={() => telecharger(nomFichierExport(d.nom), exporterDossier(d.nom, d.situation))}>
+                  <Bouton variante="discret" onClick={() => telecharger(nomFichierExport(d.nom), exporterDossier(d.nom, d.situation, d.hypothesesSecondDeces))}>
                     Exporter
                   </Bouton>
                   <Bouton variante="danger" className="ml-auto" onClick={() => setModal({ type: 'supprimer', dossier: d })}>
