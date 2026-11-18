@@ -1,6 +1,6 @@
 import type { Bareme, Tranche } from './config/bareme-2026';
 import type { Fiche } from './annuaire';
-import { appliquerFraction, appliquerTaux, arrondiEuro, euros, somme, type Cents } from './money';
+import { appliquerFraction, appliquerTaux, arrondiEuro, euros, formatEuros, somme, type Cents } from './money';
 import type { PartSouche } from './souches';
 import type { Fraction } from './fraction';
 import type { CategorieFiscale, DetailTranche, FrereSoeur } from './types';
@@ -31,8 +31,9 @@ export interface ProfilFiscal {
  * Détermine le tarif et l'abattement applicables à un bénéficiaire (CGI art. 777, 779, 788, 796-0 bis, 796-0 ter).
  *
  * Représentation : les représentants d'un enfant (ou d'un frère/sœur) prédécédé se partagent
- * l'abattement de celui-ci selon les règles de la dévolution (CGI art. 779 I al. 2 et IV al. 2) et
- * bénéficient du tarif de la personne représentée (tarif « frères et sœurs vivants ou représentés »).
+ * l'abattement de celui-ci selon les règles de la dévolution (CGI art. 779 I al. 2 et IV al. 2), avec le
+ * minimum de l'art. 788 IV (voir `abattementRepresentant`), et bénéficient du tarif de la personne
+ * représentée (tarif « frères et sœurs vivants ou représentés »).
  */
 export function profilFiscal(fiche: Fiche, representation: PartSouche | undefined, bareme: Bareme): ProfilFiscal {
   const ab = bareme.abattements;
@@ -40,6 +41,7 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
   const representant = representation?.parRepresentation === true;
   const partRepresentant = representation?.partDansSouche;
   let profil: ProfilFiscal;
+  let abRepresentant: AbattementRepresentant | null = null;
 
   const defaut = (categorie: CategorieFiscale, tarif: readonly Tranche[], libelleTarif: string, articles: string[]): ProfilFiscal => ({
     categorie,
@@ -96,18 +98,19 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
       break;
     case 'petit_enfant':
       if (representant && partRepresentant) {
+        abRepresentant = abattementRepresentant(ab.ligneDirecte, partRepresentant, 'de l’enfant représenté', 'BOI-ENR-DMTG-10-50-80 § 270', bareme);
         profil = {
           categorie: 'ligne_directe',
           tarif: t.ligneDirecte,
           libelleTarif: 'Ligne directe',
-          abattement: fractionAbattement(ab.ligneDirecte, partRepresentant, bareme),
+          abattement: abRepresentant.montant,
           abattementCommun: 0,
           abattementDonations: abattementDonationDescendant(fiche, bareme),
-          abattementRepresente: fractionAbattement(ab.ligneDirecte, partRepresentant, bareme),
-          libelleAbattement: `Abattement de l’enfant représenté, divisé (${partRepresentant.toString()})`,
+          abattementRepresente: abRepresentant.montant,
+          libelleAbattement: abRepresentant.libelle,
           exonere: false,
           motifExoneration: null,
-          articles: ['CGI art. 777 tableau I', 'CGI art. 779 I'],
+          articles: ['CGI art. 777 tableau I', 'CGI art. 779 I', ...abRepresentant.articles],
         };
       } else {
         profil = defaut('ligne_directe', t.ligneDirecte, 'Ligne directe', ['CGI art. 777 tableau I']);
@@ -147,19 +150,26 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
     case 'neveu_niece':
     case 'descendant_fratrie':
       if (representant && partRepresentant) {
+        abRepresentant = abattementRepresentant(
+          ab.freresSoeurs,
+          partRepresentant,
+          'du frère / de la sœur représenté(e)',
+          'BOI-ENR-DMTG-20-30-20-10 § 40',
+          bareme,
+        );
         profil = {
           categorie: 'freres_soeurs',
           tarif: t.freresSoeurs,
           libelleTarif: 'Frères et sœurs (par représentation)',
-          abattement: fractionAbattement(ab.freresSoeurs, partRepresentant, bareme),
+          abattement: abRepresentant.montant,
           abattementCommun: 0,
           // Les donations reçues par un neveu ont utilisé son abattement personnel de l'art. 779 V.
           abattementDonations: fiche.role === 'neveu_niece' ? euros(ab.neveuxNieces) : 0,
-          abattementRepresente: fractionAbattement(ab.freresSoeurs, partRepresentant, bareme),
-          libelleAbattement: `Abattement du frère / de la sœur représenté(e), divisé (${partRepresentant.toString()})`,
+          abattementRepresente: abRepresentant.montant,
+          libelleAbattement: abRepresentant.libelle,
           exonere: false,
           motifExoneration: null,
-          articles: ['CGI art. 777 tableau III', 'CGI art. 779 IV'],
+          articles: ['CGI art. 777 tableau III', 'CGI art. 779 IV', ...abRepresentant.articles],
         };
       } else if (fiche.role === 'neveu_niece') {
         profil = {
@@ -194,7 +204,15 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
   if (fiche.personne.handicap) {
     // L'abattement handicap s'applique aussi aux donations : celles-ci ont pu le consommer.
     profil.abattementCommun += euros(ab.handicap);
-    if (profil.articles.includes('CGI art. 788 IV')) {
+    if (abRepresentant?.minimumApplique) {
+      // Le minimum de l'art. 788 IV ne joue qu'« à défaut d'autre abattement » et ne se cumule pas avec
+      // l'abattement handicap (BOI-ENR-DMTG-10-50-20 § 190) : le représentant handicapé cumule la seule
+      // fraction de l'abattement du représenté et l'abattement handicap (§ 190, 1er alinéa).
+      profil.abattement = abRepresentant.fraction + euros(ab.handicap);
+      profil.abattementRepresente = abRepresentant.fraction;
+      profil.libelleAbattement = `${abRepresentant.libelleFraction} + abattement handicap`;
+      profil.articles = profil.articles.filter((a) => !abRepresentant.articles.includes(a));
+    } else if (profil.articles.includes('CGI art. 788 IV')) {
       // L'abattement handicap ne se cumule pas avec celui de l'art. 788 IV (BOI-ENR-DMTG-10-50-20 § 190).
       profil.abattement = euros(ab.handicap);
       profil.libelleAbattement = 'Abattement handicap (exclusif de l’abattement de l’art. 788 IV)';
@@ -208,12 +226,51 @@ export function profilFiscal(fiche: Fiche, representation: PartSouche | undefine
   return profil;
 }
 
+/** Abattement d'un héritier venant par représentation. */
+interface AbattementRepresentant {
+  /** Fraction de l'abattement du représenté revenant au représentant (CGI art. 779 I al. 2 et IV al. 2). */
+  fraction: Cents;
+  libelleFraction: string;
+  /** Abattement retenu : la fraction, ou l'abattement de l'art. 788 IV s'il est plus élevé. */
+  montant: Cents;
+  libelle: string;
+  minimumApplique: boolean;
+  /** Références ajoutées quand le minimum s'applique. */
+  articles: string[];
+}
+
 /**
  * Fraction de l'abattement du représenté revenant à un représentant (CGI art. 779 I et IV). Si elle est
- * inférieure à l'abattement de l'art. 788 IV, c'est ce dernier qui s'applique (BOI-ENR-DMTG-10-50-20 § 220).
+ * inférieure à l'abattement de l'art. 788 IV (1 594 €), c'est ce dernier qui s'applique.
+ *
+ * Sources (BOFiP en vigueur au 18/11/2026) :
+ * - représentants d'un renonçant, en ligne directe comme collatérale : BOI-ENR-DMTG-10-50-20 § 220 et
+ *   BOI-ENR-DMTG-10-50-80 § 270 (repris du BOI n° 121 du 22/11/2007, n° 30, qui visait la ligne collatérale) ;
+ * - ligne collatérale, représenté « prédécédé ou renonçant » : BOI-ENR-DMTG-20-30-20-10 § 40
+ *   (RES n° 2010/58 du 28/09/2010) : « En ligne collatérale, l'abattement ne peut être inférieur au montant de
+ *   l'abattement prévu au IV de l'article 788 du CGI » ;
+ * - ligne directe, représenté prédécédé : aucun texte exprès. Le minimum est appliqué parce que le BOFiP
+ *   déclare la règle du renonçant « identique à celle applicable en cas de représentation d'un parent
+ *   prédécédé » avant de préciser ce minimum (BOI-ENR-DMTG-10-50-80 § 270), et que le RES n° 2010/58 liquide
+ *   de la même façon la part du représentant « qu'elle soit prédécédée ou renonçante ». Choix signalé au README.
+ *
+ * En ligne directe, le minimum ne joue que pour une part dans la souche inférieure à 1,594 % (1/63 ou moins).
  */
-function fractionAbattement(montant: number, part: Fraction, bareme: Bareme): Cents {
-  return Math.max(appliquerFraction(euros(montant), part), euros(bareme.abattements.defaut));
+function abattementRepresentant(montant: number, part: Fraction, qualite: string, reference: string, bareme: Bareme): AbattementRepresentant {
+  const fraction = appliquerFraction(euros(montant), part);
+  const libelleFraction = `Abattement ${qualite}, divisé (${part.toString()})`;
+  const minimum = euros(bareme.abattements.defaut);
+  if (fraction >= minimum) {
+    return { fraction, libelleFraction, montant: fraction, libelle: libelleFraction, minimumApplique: false, articles: [] };
+  }
+  return {
+    fraction,
+    libelleFraction,
+    montant: minimum,
+    libelle: `Abattement minimum de l’art. 788 IV (fraction de l’abattement ${qualite} : ${part.toString()}, soit ${formatEuros(fraction, fraction % 100 !== 0)})`,
+    minimumApplique: true,
+    articles: ['CGI art. 788 IV', reference],
+  };
 }
 
 /** Abattement propre aux donations reçues par un petit-enfant (790 B) ou un arrière-petit-enfant (790 D). */
