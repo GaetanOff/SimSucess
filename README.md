@@ -77,15 +77,18 @@ sont arrondis à l’euro à la fin.
 | A | Testament | Legs de la quotité disponible, d’une fraction de l’actif net ou d’une somme. Prélevés avant la dévolution légale, réduits au marc l’euro s’ils dépassent la quotité disponible restante (art. 926). Sans descendant, la réserve du conjoint (art. 914-1) lui est garantie avant toute part des père et mère. |
 | B | Donation au dernier vivant | Options de l’art. 1094-1 (usufruit total, 1/4 PP + 3/4 US, quotité disponible en PP) ; sans descendant, totalité au conjoint. |
 | C | Rapport civil | Donations en avancement de part rapportées en moins prenant, entre descendants, à leur montant nominal. Toutes les donations entrent dans la masse de calcul (art. 922). |
-| D | Ordres 3 et 4 | Grands-parents avec fente (art. 746-748) et art. 738-1 ; collatéraux ordinaires « non gérés ». |
+| D | Ordres 3 et 4 | Grands-parents avec fente (art. 746-748) et art. 738-1. Collatéraux ordinaires jusqu’au 6e degré (art. 745), saisis par branche et par lien (degré calculé selon les art. 741 à 743) : moitié par branche, degré le plus proche dans chaque branche, partage par tête, branche vide recueillie par l’autre (art. 749 et 750). |
 | E | Demi-frères et demi-sœurs | Mêmes droits que les germains depuis la loi du 3 décembre 2001 : partage par tête, ou par souche en cas de représentation (art. 752-2, 753). |
 | F | Communauté universelle | Clause d’attribution intégrale optionnelle ; action en retranchement signalée. |
 | G | Séparation de biens, PACS, concubinage | Biens indivis à hauteur d’une quote-part saisie (50 % par défaut). |
-| H | Représentation (fiscal) | Les représentants se partagent l’abattement et supportent le rappel des donations du représenté ; les neveux représentants ont le tarif des frères et sœurs. En ligne collatérale, la représentation fiscale suppose plusieurs souches : les descendants d’un frère ou d’une sœur unique sont taxés de leur chef (BOI-ENR-DMTG-10-50-80 § 330). |
+| H | Représentation (fiscal) | Représentants d’un prédécédé ou d’un renonçant (CGI art. 779 I et IV ; BOI-ENR-DMTG-10-50-80 § 270) : ils se partagent l’abattement, avec un plancher de 1 594 € (art. 788 IV), et supportent le rappel des donations du représenté ; les neveux représentants ont le tarif des frères et sœurs. En ligne collatérale, la représentation fiscale suppose plusieurs souches : les descendants d’un frère ou d’une sœur unique, ou dont les autres frères et sœurs ont renoncé, sont taxés de leur chef (BOI-ENR-DMTG-10-50-80 § 330). L’accroissement est taxé selon le lien de chaque cohéritier : le minimum de l’ancien art. 785 du CGI est abrogé depuis le 1er janvier 2007. |
 | I | CGI art. 796-0 ter | Case à cocher par frère ou sœur. |
 | J | Frais funéraires | Montant réel déduit pour le partage civil ; pour les droits, déduction forfaitaire de 1 500 € sans justificatif (CGI art. 775), option cochée par défaut. L’écart est réparti entre les bénéficiaires de la masse à proportion de ce qu’ils y prennent. |
 | K | Base du 1/4 du conjoint | Masse de l’art. 758-5 : biens existants et donations rapportables à des successibles ; le droit ne s’exerce que sur les biens non légués. |
 | L | Art. 669 | Âge en années révolues : 70 ans → usufruit 40 %. |
+| M | Renonciation | Statut « renonçant » pour un enfant, un frère ou une sœur, leurs descendants, ou un collatéral ordinaire. Le renonçant est représenté par ses descendants (art. 754 al. 1) ; à défaut, sa part accroît à ses cohéritiers ou passe au degré subséquent (art. 805). Un enfant renonçant n’est compté pour la réserve que s’il est représenté (art. 913 al. 2). Donation en avancement de part au renonçant : traitée hors part et imputée sur la quotité disponible s’il n’est pas représenté (art. 845, 919-1 al. 2) ; imputée sur sa part de réserve et rapportée par ses représentants s’il l’est (art. 754 al. 3, 848). |
+| N | Déshérence | Sans héritier, la masse restant après legs revient à l’État (art. 539, 724 et 811) : montant affiché, sans droits de succession. |
+| O | Collatéraux ordinaires (fiscal) | 55 % jusqu’au 4e degré inclusivement, 60 % au-delà (CGI art. 777 tableau III) ; abattement de 1 594 € (art. 788 IV). |
 
 ## Limites connues et simplifications
 
@@ -96,8 +99,10 @@ sont arrondis à l’euro à la fin.
 - Legs et droits du conjoint : les droits en pleine propriété du conjoint sont limités à la quotité disponible restante (art. 758-5 al. 2 et 1094-1) ; avec une donation au dernier vivant, les legs sont supposés s’exécuter en priorité.
 - Non calculés (signalés quand la situation les déclenche) : droit de retour des parents (738-2) et de la fratrie (757-3), créance d’aliments des ascendants (758), droits au logement du conjoint (763, 764), action en retranchement (1527).
 - Récompenses entre la communauté et les patrimoines propres : non gérées (à intégrer dans la saisie des masses).
-- Collatéraux ordinaires (oncles, cousins…) et déshérence : non gérés.
-- Renonciation d’un héritier et représentation du renonçant (art. 754) : non gérées ; seul le prédécès ouvre la représentation.
+- Renonciation : supposée valable. Non gérés : la clause imposant au renonçant le rapport de ses donations (art. 845), qui le ferait compter pour la réserve (art. 913 al. 2), et la volonté contraire du donateur sur l’imputation (art. 754 al. 3). Pour cette dernière, choisir une donation « hors part ». Le rapport, par les représentants d’un renonçant, de la donation que celui-ci a reçue applique l’art. 848 par analogie : à confirmer.
+- Enfant d’une autre union renonçant sans être représenté : il n’est pas retenu pour fermer au conjoint l’option pour l’usufruit (art. 757). Le texte ne tranche pas : à confirmer.
+- Collatéral ordinaire parent dans les deux branches : pris en compte dans la seule branche saisie.
+- Indignité successorale et représentation de l’indigne (art. 755) : non gérées.
 
 **Fiscal**
 - Un seul barème (2026) : un avertissement s’affiche si l’année du décès est différente.

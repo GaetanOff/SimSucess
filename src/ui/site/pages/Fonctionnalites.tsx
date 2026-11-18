@@ -12,7 +12,9 @@ const GROUPES: { titre: string; points: string[] }[] = [
       'Enfants communs ou issus d’une autre union',
       'Enfants prédécédés représentés par leurs descendants, sur plusieurs générations',
       'Père et mère, frères et sœurs (demi-frères et demi-sœurs compris, à parts égales), neveux et nièces',
+      'Héritiers renonçants, représentés par leurs descendants ou non',
       'Grands-parents par branche paternelle et maternelle',
+      'Oncles, tantes et cousins jusqu’au 6e degré, et succession recueillie par l’État à défaut d’héritier',
       'Légataires extérieurs à la famille',
     ],
   },
@@ -21,7 +23,7 @@ const GROUPES: { titre: string; points: string[] }[] = [
     points: [
       'Liquidation de la communauté réduite aux acquêts ou universelle, clause d’attribution intégrale',
       'Quote-part indivise en séparation de biens, PACS ou concubinage',
-      'Ordres d’héritiers, partage par souche, fente entre branches',
+      'Ordres d’héritiers, degrés de parenté, partage par souche, fente entre branches',
       'Options du conjoint survivant, avec ou sans donation au dernier vivant',
       'Réserve héréditaire, quotité disponible et réduction des legs',
       'Rapport civil des donations en avancement de part',
