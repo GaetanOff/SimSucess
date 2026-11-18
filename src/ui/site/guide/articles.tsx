@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { BAREME_2026, calculerDroits, euros, formatEuros, simuler, type Tranche } from '../../../engine';
+import { BAREME_2026, calculerDroits, comparerOptionsConjoint, euros, formatEuros, hypothesesSecondDecesParDefaut, LIBELLES_OPTIONS, simuler, type Tranche } from '../../../engine';
 import { EXEMPLES } from '../../simulateur/exemples';
 import { Encadre, TableauSimple } from '../composants';
 
@@ -87,6 +87,25 @@ function ComparaisonOptionsConjoint() {
   );
 }
 
+/** Même exemple, chiffré jusqu'au second décès : le conjoint transmet à son tour ses biens aux deux enfants. */
+function ComparaisonDeuxDeces() {
+  const ex = EXEMPLES.find((x) => x.id === 'communaute-usufruit')!;
+  const lignes = comparerOptionsConjoint(ex.creer(), hypothesesSecondDecesParDefaut()).map((c) => [
+    LIBELLES_OPTIONS[c.option],
+    formatEuros(c.droitsPremier),
+    formatEuros(c.droitsSecond),
+    formatEuros(c.droitsCumules),
+    formatEuros(c.netEnfants),
+  ]);
+  return (
+    <TableauSimple
+      entetes={['Option', 'Droits au 1er décès', 'Droits au 2nd décès', 'Total des droits', 'Net transmis aux enfants']}
+      alignDroite={[1, 2, 3, 4]}
+      lignes={lignes}
+    />
+  );
+}
+
 export const ARTICLES: Article[] = [
   {
     slug: 'ordres-heritiers',
@@ -139,7 +158,7 @@ export const ARTICLES: Article[] = [
     rubrique: 'Dévolution',
     titre: 'Les droits du conjoint survivant',
     resume: 'Usufruit de la totalité ou quart en pleine propriété : l’option du conjoint dépend de la composition de la famille.',
-    references: ['C. civ. art. 756 à 758-6', 'C. civ. art. 1094-1', 'CGI art. 796-0 bis'],
+    references: ['C. civ. art. 756 à 758-6', 'C. civ. art. 1094-1', 'CGI art. 796-0 bis', 'CGI art. 1133'],
     Contenu: () => (
       <>
         <p>
@@ -156,6 +175,28 @@ export const ARTICLES: Article[] = [
           </li>
         </ul>
         <ComparaisonOptionsConjoint />
+        <h2>Penser au second décès</h2>
+        <p>
+          L’option se juge aussi au décès du conjoint. Ce qu’il a reçu en pleine propriété entre dans sa propre succession et sera taxé quand il le transmettra
+          aux enfants. L’usufruit, lui, s’éteint à son décès sans droits de succession (CGI art. 1133) : les enfants deviennent pleins propriétaires sans rien
+          payer. Chaque enfant bénéficie alors d’un nouvel abattement de {e(B.abattements.ligneDirecte)}, propre à la succession du second parent.
+        </p>
+        <p>
+          Même exemple, en supposant que le conjoint conserve sa moitié de communauté et ce qu’il a reçu, sans autre patrimoine, et que les valeurs ne changent
+          pas entre les deux décès :
+        </p>
+        <ComparaisonDeuxDeces />
+        <p>
+          Un enfant né d’une autre union n’hérite pas du conjoint survivant : ce que celui-ci a reçu ne lui reviendra pas au second décès, sauf testament ou
+          adoption. Les donations consenties par le conjoint moins de {B.rappelFiscalAnnees} ans avant son propre décès sont rappelées (CGI art. 784).
+        </p>
+        <Encadre titre="Dans le simulateur">
+          <p>
+            L’étape « Options » compare chaque option ouverte au premier et au second décès : droits cumulés et net transmis aux enfants, selon le patrimoine
+            propre du conjoint, le délai entre les deux décès et ses éventuelles donations. Le coût fiscal n’est qu’un critère : les besoins du conjoint
+            (revenus, logement) comptent tout autant.
+          </p>
+        </Encadre>
         <h2>Sans enfant</h2>
         <ul>
           <li>
