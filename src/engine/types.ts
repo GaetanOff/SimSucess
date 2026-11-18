@@ -138,8 +138,36 @@ export interface Legs {
   montant: number;
 }
 
+/** Bénéficiaire désigné d'un contrat d'assurance-vie : une personne de l'annuaire et sa quote-part du capital. */
+export interface BeneficiaireContrat {
+  personneId: Id;
+  /** Quote-part du capital, en % (les quotes-parts d'un contrat totalisent 100 %). */
+  quotePartPourcent: number;
+}
+
+/**
+ * Contrat d'assurance-vie souscrit par le défunt sur sa propre tête, dénoué par son décès. Le capital est versé
+ * hors succession aux bénéficiaires désignés (C. assur. art. L132-12) et relève d'une fiscalité propre :
+ * prélèvement de CGI art. 990 I pour ce qui correspond aux primes versées avant 70 ans, droits de succession
+ * de CGI art. 757 B sur les primes versées après 70 ans.
+ *
+ * Hypothèses : contrat souscrit depuis le 20 novembre 1991, primes versées depuis le 13 octobre 1998, ni contrat
+ * « vie-génération » (abattement de 20 % de l'art. 990 I, I bis) ni clause bénéficiaire démembrée.
+ */
+export interface ContratAssuranceVie {
+  id: Id;
+  /** Nom du contrat ou de l'assureur, pour l'affichage. */
+  libelle: string;
+  /** Primes versées avant le 70e anniversaire de l'assuré, en euros. */
+  primesAvant70: number;
+  /** Primes versées après le 70e anniversaire de l'assuré, en euros. */
+  primesApres70: number;
+  /** Capital dû au décès (valeur de rachat au jour du décès), en euros. */
+  capitalDeces: number;
+  beneficiaires: BeneficiaireContrat[];
+}
+
 export type CasHorsPerimetre =
-  | 'assuranceVie'
   | 'sci'
   | 'demembrementPreexistant'
   | 'international'
@@ -154,6 +182,7 @@ export interface SimulationInput {
   patrimoine: Patrimoine;
   donations: Donation[];
   legs: Legs[];
+  contratsAssuranceVie: ContratAssuranceVie[];
   optionConjoint: OptionConjoint | null;
   horsPerimetre: Record<CasHorsPerimetre, boolean>;
 }

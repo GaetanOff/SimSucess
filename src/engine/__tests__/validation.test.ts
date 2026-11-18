@@ -87,11 +87,11 @@ describe('Validation des saisies', () => {
       situation((s) => {
         s.famille.enfants = [enfant('A')];
         s.patrimoine.biensPropres = 1_000;
-        s.horsPerimetre.assuranceVie = true;
+        s.horsPerimetre.sci = true;
         s.horsPerimetre.dutreil = true;
       }),
     );
     expect(res.valide).toBe(true);
-    expect(codes(res, 'hors_perimetre')).toEqual(['hors_perimetre_assuranceVie', 'hors_perimetre_dutreil']);
+    expect(codes(res, 'hors_perimetre')).toEqual(['hors_perimetre_sci', 'hors_perimetre_dutreil']);
   });
 });

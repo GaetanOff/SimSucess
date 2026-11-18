@@ -32,9 +32,9 @@ export function situationVierge(dateDeces = aujourdhuiIso()): SimulationInput {
     patrimoine: { biensPropres: 0, biensCommuns: 0, dettesPropres: 0, dettesCommunes: 0, fraisFuneraires: 0, deduireForfaitFuneraire: true },
     donations: [],
     legs: [],
+    contratsAssuranceVie: [],
     optionConjoint: null,
     horsPerimetre: {
-      assuranceVie: false,
       sci: false,
       demembrementPreexistant: false,
       international: false,

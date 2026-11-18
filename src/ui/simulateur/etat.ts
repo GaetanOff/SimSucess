@@ -14,9 +14,13 @@ export function creerMaj(setSituation: Dispatch<SetStateAction<SimulationInput>>
     });
 }
 
-/** Supprime les donations et legs dont le bénéficiaire a été retiré de la famille. */
+/**
+ * Supprime les donations et legs dont le bénéficiaire a été retiré de la famille, ainsi que ces personnes des
+ * clauses bénéficiaires d'assurance-vie (le contrat est conservé : la validation signale les quotes-parts à revoir).
+ */
 export function purgerReferences(s: SimulationInput): void {
   const annuaire = construireAnnuaire(s.famille);
   s.donations = s.donations.filter((d) => annuaire.has(d.beneficiaireId));
   s.legs = s.legs.filter((l) => annuaire.has(l.beneficiaireId));
+  for (const c of s.contratsAssuranceVie) c.beneficiaires = c.beneficiaires.filter((b) => annuaire.has(b.personneId));
 }

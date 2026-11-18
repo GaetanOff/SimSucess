@@ -1,7 +1,9 @@
 import {
   nouvelId,
   situationVierge,
+  type BeneficiaireContrat,
   type CasHorsPerimetre,
+  type ContratAssuranceVie,
   type Descendant,
   type Donation,
   type Enfant,
@@ -130,6 +132,21 @@ export function normaliserSituation(brut: unknown): SimulationInput {
         numerateur: nombre(o.numerateur, 1),
         denominateur: nombre(o.denominateur, 1),
         montant: nombre(o.montant, 0),
+      }),
+    ),
+    // Les dossiers antérieurs à la prise en charge de l'assurance-vie n'ont pas de contrat : liste vide.
+    contratsAssuranceVie: liste(
+      brut.contratsAssuranceVie,
+      (o): ContratAssuranceVie => ({
+        id: id(o.id),
+        libelle: chaine(o.libelle, ''),
+        primesAvant70: nombre(o.primesAvant70, 0),
+        primesApres70: nombre(o.primesApres70, 0),
+        capitalDeces: nombre(o.capitalDeces, 0),
+        beneficiaires: liste(
+          o.beneficiaires,
+          (b): BeneficiaireContrat => ({ personneId: chaine(b.personneId, ''), quotePartPourcent: nombre(b.quotePartPourcent, 100) }),
+        ),
       }),
     ),
     optionConjoint:

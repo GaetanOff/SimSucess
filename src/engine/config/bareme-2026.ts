@@ -46,6 +46,17 @@ export interface Bareme {
     readonly parentsJusquAu4eDegre: readonly Tranche[];
     readonly auDelaEtNonParents: readonly Tranche[];
   };
+  /** Fiscalité des capitaux d'assurance-vie versés au décès de l'assuré. */
+  readonly assuranceVie: {
+    /** Âge de l'assuré qui sépare les primes relevant de l'art. 990 I de celles relevant de l'art. 757 B. */
+    readonly ageCharniere: number;
+    /** Abattement fixe par bénéficiaire, tous contrats confondus (art. 990 I). */
+    readonly abattementParBeneficiaire: number;
+    /** Barème du prélèvement, appliqué à la part taxable après abattement (art. 990 I). */
+    readonly tarifPrelevement: readonly Tranche[];
+    /** Abattement global sur les primes versées après 70 ans, tous contrats et bénéficiaires confondus (art. 757 B). */
+    readonly abattementPrimesApres70: number;
+  };
   readonly rappelFiscalAnnees: number;
   readonly fraisFunerairesForfait: number;
   readonly usufruit: readonly TrancheUsufruit[];
@@ -108,6 +119,21 @@ export const BAREME_2026: Bareme = {
     auDelaEtNonParents: [
       { plafond: null, tauxPourcent: 60 }, // CGI art. 777 tableau III
     ],
+  },
+
+  /**
+   * Assurance-vie — CGI art. 990 I et 757 B, versions en vigueur depuis le 11 mars 2023 (loi n° 2023-171 du
+   * 9 mars 2023, art. 3), inchangées au 18 novembre 2026 (vérifié ce jour sur Légifrance), commentées par le
+   * BOFiP (BOI-TCAS-AUT-60 et BOI-ENR-DMTG-10-10-20-20, versions du 30 mars 2023, en vigueur).
+   */
+  assuranceVie: {
+    ageCharniere: 70, // CGI art. 757 B, I (« primes versées après l'âge de soixante-dix ans »)
+    abattementParBeneficiaire: 152_500, // CGI art. 990 I, I al. 1 ; BOI-TCAS-AUT-60 § 290 et 300 (tous contrats confondus)
+    tarifPrelevement: [
+      { plafond: 700_000, tauxPourcent: 20 }, // CGI art. 990 I, I al. 1 (fraction de la part taxable ≤ 700 000 €)
+      { plafond: null, tauxPourcent: 31.25 }, // CGI art. 990 I, I al. 1 (fraction excédant 700 000 €)
+    ],
+    abattementPrimesApres70: 30_500, // CGI art. 757 B, II ; BOI-ENR-DMTG-10-10-20-20 § 200 à 220
   },
 
   rappelFiscalAnnees: 15, // CGI art. 784 (rappel des donations de moins de 15 ans)

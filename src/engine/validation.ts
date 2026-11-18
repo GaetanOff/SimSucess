@@ -120,6 +120,52 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
     }
   }
 
+  // ── Assurance-vie ──
+  for (const [i, c] of input.contratsAssuranceVie.entries()) {
+    const nom = c.libelle.trim() || `Contrat n° ${i + 1}`;
+    const montantsContrat: [number, string][] = [
+      [c.capitalDeces, 'capital décès'],
+      [c.primesAvant70, 'primes versées avant 70 ans'],
+      [c.primesApres70, 'primes versées après 70 ans'],
+    ];
+    for (const [m, libelle] of montantsContrat) {
+      if (!estMontantValide(m)) erreur('patrimoine', 'av_montant', `${nom} : le montant des ${libelle} doit être un nombre positif ou nul.`);
+    }
+    if (estMontantValide(c.capitalDeces) && c.capitalDeces === 0) erreur('patrimoine', 'av_capital', `${nom} : le capital décès doit être strictement positif.`);
+    if (estAgeValide(defunt.age) && defunt.age < bareme.assuranceVie.ageCharniere && c.primesApres70 > 0) {
+      erreur(
+        'patrimoine',
+        'av_primes_apres_70',
+        `${nom} : le défunt est décédé à ${defunt.age} ans ; aucune prime n’a pu être versée après ses ${bareme.assuranceVie.ageCharniere} ans.`,
+      );
+    }
+    if (c.beneficiaires.length === 0) {
+      // Sans bénéficiaire désigné, le capital fait partie de la succession (C. assur. art. L132-11).
+      erreur('patrimoine', 'av_sans_beneficiaire', `${nom} : désigner au moins un bénéficiaire. Sans bénéficiaire, le capital fait partie de la succession (C. assur. art. L132-11) : l’ajouter aux biens du défunt.`);
+    }
+    const vus = new Set<string>();
+    let totalQuotes = 0;
+    for (const b of c.beneficiaires) {
+      const fiche = annuaire.get(b.personneId);
+      if (!fiche) erreur('patrimoine', 'av_beneficiaire', `${nom} : un bénéficiaire désigné n’existe pas dans la famille saisie.`);
+      else if (!fiche.vivant) {
+        erreur(
+          'patrimoine',
+          'av_beneficiaire_predecede',
+          `${nom} : ${fiche.personne.nom || 'un bénéficiaire'} est prédécédé(e). La représentation ne joue pas en assurance-vie : désigner le bénéficiaire suivant de la clause ou, à défaut, ajouter cette part du capital aux biens du défunt (C. assur. art. L132-11).`,
+        );
+      }
+      if (vus.has(b.personneId)) erreur('patrimoine', 'av_beneficiaire_double', `${nom} : un même bénéficiaire est désigné deux fois.`);
+      vus.add(b.personneId);
+      if (!Number.isFinite(b.quotePartPourcent) || b.quotePartPourcent <= 0 || b.quotePartPourcent > 100) {
+        erreur('patrimoine', 'av_quote_part', `${nom} : la quote-part de chaque bénéficiaire doit être comprise entre 0 et 100 %.`);
+      } else totalQuotes += b.quotePartPourcent;
+    }
+    if (c.beneficiaires.length > 0 && Math.abs(totalQuotes - 100) > 0.005 && c.beneficiaires.every((b) => b.quotePartPourcent > 0 && b.quotePartPourcent <= 100)) {
+      erreur('patrimoine', 'av_quotes_total', `${nom} : les quotes-parts des bénéficiaires totalisent ${formatPourcent(totalQuotes)} au lieu de 100 %.`);
+    }
+  }
+
   // ── Testament ──
   if (!defunt.testament && input.legs.length > 0) {
     avertissement('options', 'legs_sans_testament', 'Des legs sont saisis mais le défunt n’a pas de testament : ils sont ignorés.');
@@ -149,6 +195,10 @@ export function valider(input: SimulationInput, bareme: Bareme): Alerte[] {
 
 function estAgeValide(age: number): boolean {
   return Number.isInteger(age) && age >= 0 && age <= AGE_MAX;
+}
+
+function formatPourcent(v: number): string {
+  return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(v)} %`;
 }
 
 function estMontantValide(m: number): boolean {
