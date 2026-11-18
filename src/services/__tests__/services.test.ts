@@ -185,6 +185,34 @@ describe('Export et import de dossiers', () => {
     expect(s.optionConjoint).toBe('usufruit_total');
   });
 
+  it('relit un ancien dossier sans contrat d’assurance-vie (case « hors périmètre » d’origine ignorée)', () => {
+    const s = normaliserSituation({
+      defunt: { age: 80 },
+      famille: { enfants: [{ id: 'a', nom: 'Alice' }] },
+      patrimoine: { biensPropres: 100_000 },
+      horsPerimetre: { assuranceVie: true, sci: true },
+    });
+    expect(s.contratsAssuranceVie).toEqual([]);
+    expect(s.horsPerimetre).not.toHaveProperty('assuranceVie');
+    expect(s.horsPerimetre.sci).toBe(true);
+  });
+
+  it('assainit les contrats d’assurance-vie et fait un aller-retour sans perte', () => {
+    const s = normaliserSituation({
+      defunt: {},
+      famille: { enfants: [{ id: 'a', nom: 'Alice' }] },
+      patrimoine: {},
+      contratsAssuranceVie: [
+        { id: 'c1', libelle: 'Contrat A', capitalDeces: 120_000, primesAvant70: 'cent mille', beneficiaires: [{ personneId: 'a' }, 'intrus'] },
+        'intrus',
+      ],
+    });
+    expect(s.contratsAssuranceVie).toEqual([
+      { id: 'c1', libelle: 'Contrat A', capitalDeces: 120_000, primesAvant70: 0, primesApres70: 0, beneficiaires: [{ personneId: 'a', quotePartPourcent: 100 }] },
+    ]);
+    expect(importerDossier(exporterDossier('Dossier', s)).situation).toEqual(s);
+  });
+
   it('produit un nom de fichier sûr', () => {
     expect(nomFichierExport('Succession Dupont — été 2026')).toBe('succession-dupont-ete-2026.simsuccess.json');
     expect(nomFichierExport('   ')).toBe('dossier.simsuccess.json');
